@@ -1,8 +1,7 @@
 # VIZIO — AI-Powered Real-Time CCTV Monitoring & Automated Attendance Intelligence System
 
 > **See Everyone. Track Anyone. Know Everything.**  
-> Built by **Team MAVERICKS** | Lead Developer: Aritra Mukhopadhyay (B.Tech CSE AIML)
-
+> Built by **Team MAVERICKS** 
 ---
 
 ## 📌 Executive Summary
