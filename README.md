@@ -102,7 +102,7 @@ Front-end interfaces designed in **StitchMCP** under Project **`1065890387709952
 ## 👤 Author & Credits
 
 * **Team**: MAVERICKS
-* **Lead Developer**: Aritra Mukhopadhyay
+* **Lead Developer**: Aritra Mukhopadhyay, Soumadip Kumbhakar
 * **Branch**: B.Tech CSE (Artificial Intelligence & Machine Learning)
-* **Contact**: mukhopadhyayaritra635@gmail.com | +91 9733969068
+* **Contact**: mukhopadhyayaritra635@gmail.com 
 * **Date**: August 2026
