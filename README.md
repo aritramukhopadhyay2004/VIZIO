@@ -1,100 +1,144 @@
 # VIZIO — AI-Powered Real-Time CCTV Monitoring & Automated Attendance Intelligence System
 
 > **See Everyone. Track Anyone. Know Everything.**  
-> Built by **Team MAVERICKS** 
----
-
-## 📌 Executive Summary
-
-**VIZIO** transforms passive CCTV surveillance infrastructure into an active, intelligent monitoring and attendance automation platform. It operates in two parallel modes simultaneously, sharing the same camera feed, recognition model, and database:
-
-1. **Mode 1 — Silent Crowd Monitoring**: Continuous background face detection using YOLOv8-face / MTCNN across every frame. Individuals are silently tracked without cluttering the screen. When an operator scrolls the mouse wheel over a subject, the system triggers a **2.5x zoom**, enhances the cropped face via **Real-ESRGAN**, runs **Silent-Face liveness anti-spoofing**, extracts **512-dim ArcFace embeddings**, and pins an interactive identity profile card on screen. Unrecognized intruders automatically trigger a red alert card and immediate admin notification email.
-2. **Mode 2 — Automated Attendance Engine**: Automatically logs first-entry timestamps on camera detection, evaluates arrival against configurable session start (`09:00`) and late cutoff (`09:15`) times, calculates delay gaps for late arrivals, and runs an **APScheduler** end-of-session (`17:00`) batch job to dispatch absence notifications — completely without human intervention.
+> Built by **Team MAVERICKS**
 
 ---
 
-## 🛠️ System Architecture
+## 📌 Overview
 
-The project follows a clean 4-layer modular architecture:
+**VIZIO** is a unified real-time CCTV facial recognition and academic attendance management platform. It combines an AI-powered surveillance & recognition engine with a full-featured web dashboard for students, faculty, and administrators:
 
-```
+1. **AI Surveillance & Recognition Engine (`main.py` / FastAPI on port `8000`)**:
+   - **Silent Crowd Monitoring**: Continuous background face detection (YOLOv8-face / MTCNN) across live webcam or RTSP camera feeds.
+   - **Scroll-to-Identify (2.5x Zoom)**: Zooming in on a subject triggers **Real-ESRGAN** super-resolution, **Silent-Face** liveness anti-spoofing, **512-dim ArcFace** embedding extraction, and **FAISS** cosine-similarity matching.
+   - **Pinned Identity Cards & Intruder Alerts**: Locks identity profile cards on screen with live field CRUD (`POST /api/profiles/{id}/fields`, `DELETE /api/profiles/{id}/fields/{name}`), while unrecognized faces trigger security alerts.
+   - **Automated Attendance & Scheduler**: Evaluates first-entry timestamps against `SESSION_START` (`09:00`) and `LATE_CUTOFF` (`09:15`), and runs an **APScheduler** end-of-session (`17:00`) job to mark absences and dispatch notifications.
+
+2. **Web Attendance & Academic Dashboard (`app.py` / Flask on port `5000`)**:
+   - **Live Camera HUD (`/dashboard`, `/video_feed`)**: Real-time video stream with detected identity cards, attendance feed, and CSV report export.
+   - **Public Attendance Viewer (`/attendance`, `/student/<uid>/attendance`)**: 6-period daily grid (`09:30–17:10` with `12:30–14:10` recess) and per-student attendance history.
+   - **Student Portal (`/student/login`, `/student/portal`)**: Authenticated student self-service portal for viewing personal attendance records and schedules.
+   - **Admin Panel (`/admin/*`)**:
+     - Attendance grid editing with audit trail logging (`/admin/dashboard`)
+     - Student management & password setup (`/admin/students`)
+     - TNU Academic Structure & Class Routine management (`/admin/routine`, `tnu_academics.py`, `tnu_routines.py`)
+     - Holiday calendar management (`/admin/holidays`)
+     - Bulk Excel/CSV import & export (`/admin/import`, `/admin/export`)
+     - HOD email configuration & automated weekly/status email reports (`/admin/hod-emails`, `/admin/reports/send-weekly`, `email_automation.py`)
+   - **Security-Hardened Admin OCR & RAG Engine (`/admin/rag`, `/admin/rag/chat`, `rag_ocr_engine.py`)**:
+     - Extracts text from images (`RapidOCR`), PDFs (`pypdf`), CSV, XLSX, TXT, and MD files.
+     - Automatically updates `ClassRoutine` and `Holiday` tables from uploaded documents.
+     - TF-IDF grounded RAG Q&A with prompt-injection blocking and secret/PII redaction.
+
+---
+
+## 🛠️ Project Structure
+
+```text
 VIZIO/
+├── app.py                        # Flask web dashboard, student portal, admin & RAG routes
+├── main.py                       # FastAPI & APScheduler surveillance entry point
 ├── config/
-│   ├── __init__.py
-│   └── config.py              # Central settings (Camera, Schedule, Thresholds, DB URIs)
-├── data/
-│   ├── raw/                   # Enrolled photos per person
-│   ├── augmented/             # CCTV Albumentations augmented data
-│   ├── embeddings/            # 512-dim ArcFace vectors (embeddings.json & FAISS index)
-│   └── test/                  # Benchmarking dataset
-├── models/
-│   ├── arcface/               # vizio_arcface.onnx + PyTorch model weights
-│   ├── yolov8/                # YOLOv8-face detection weights
-│   ├── liveness/               # Silent-Face anti-spoofing model
-│   └── esrgan/                # Real-ESRGAN face crop super-resolution
+│   └── config.py                 # Central configuration (camera, thresholds, schedules, DB URIs)
+├── config.py                     # Root config wrapper
+├── database.py                   # SQLAlchemy models (Students, Attendance, Routines, Holidays, RAG, Logs)
+├── auth.py                       # Admin & student authentication helpers
+├── utils.py                      # Period scheduling & helper utilities
+├── tnu_academics.py              # TNU department, course, and academic structure definitions
+├── tnu_routines.py               # TNU timetable & routine management
+├── rag_ocr_engine.py             # RapidOCR + PDF/tabular extraction + grounded TF-IDF RAG Q&A
+├── email_automation.py           # Automated email alerts and weekly reports
+├── automated_attendance.py       # Standalone camera attendance script
+├── integration_helper.py         # Bridge between face recognition and SQLAlchemy DB
+├── migrate_data.py               # Database initialization & migration script
+├── setup_admin.py                # Admin user creation utility
 ├── src/
-│   ├── detection/             # Silent crowd face detection & mouse scroll-zoom logic
-│   ├── recognition/           # ArcFace embedding extraction, liveness & FAISS matcher
-│   ├── attendance/            # Decision matrix, time-gap calculator & APScheduler batch
-│   ├── email_engine/          # Jinja2 HTML email templates & SMTP dispatcher
-│   ├── database/             # MongoDB + PostgreSQL + SQLite hybrid manager
-│   ├── api/                   # FastAPI REST backend & WebSocket streaming
-│   └── ui/                    # Dashboard UI & PyQt5 pinned overlay HUD
+│   ├── api/api.py                # FastAPI REST endpoints & MJPEG/WebSocket streaming
+│   ├── attendance/               # Attendance engine & APScheduler batch jobs
+│   ├── database/                 # MongoDB + PostgreSQL + SQLite hybrid manager
+│   ├── detection/                # YOLOv8 face detector
+│   ├── recognition/              # ArcFace engine, Real-ESRGAN enhancer, Silent-Face liveness
+│   ├── email_engine/             # Jinja2 HTML email templates & SMTP dispatcher
+│   └── ui/                       # Dashboard & PyQt5 HUD overlay
+├── templates/                    # Jinja2 HTML templates (dashboard, admin, student portal, emails)
+├── static/                       # CSS stylesheets
+├── enrollment/                   # Student face enrollment scripts
+├── data/                         # Embeddings (embeddings.json) & local SQLite DB
 ├── docker/
 │   ├── Dockerfile
-│   └── docker-compose.yml     # Multi-container deployment (FastAPI + Mongo + Postgres)
-├── reports/csv/               # Exported daily attendance CSV reports
-├── tests/                     # Unit and integration test suite
-├── verify.py                  # Environment diagnostic script
-├── main.py                    # VIZIO system entry point
-├── requirements.txt           # CPU dependencies
-└── requirements-gpu.txt       # GPU dependencies
+│   └── docker-compose.yml        # Multi-container deployment
+├── reports/csv/                  # Exported daily CSV attendance reports
+├── tests/                        # Unit and integration tests
+├── requirements.txt              # CPU dependencies
+├── requirements-gpu.txt          # GPU dependencies
+├── run.bat / run.sh              # Quick-start launch scripts
+└── verify.py                     # Environment diagnostic script
 ```
-
----
-
-## 🚀 Key Features
-
-* **Scroll-to-Identify Interaction**: Selective identification triggered by operator mouse-scroll (2.5x threshold). Privacy-respecting, operator-first design.
-* **Pinned Profile Cards with Live CRUD**: Cards lock on screen even after the subject leaves the camera frame. Admin can add (`+ Add Field`) or remove (`- Del Field`) profile fields in real-time without restarting the system.
-* **Anti-Spoofing Liveness Check (Silent-Face)**: Rejects photos, video replays, and presentation attacks before recognition.
-* **Real-ESRGAN Super-Resolution**: Restores fine facial features on zoomed low-resolution CCTV crops.
-* **Automated 3-State Email Automation**: Present, Late (with exact minute gap), Absent, and Outsider Security Alert emails sent automatically via Jinja2 templates.
-* **FAISS Fast Similarity Search**: Millisecond cosine similarity lookup across thousands of 512-dim face embeddings.
 
 ---
 
 ## ⚡ Quick Start
 
-### 1. Diagnostic Environment Check
+### 1. Environment Check & Dependencies
 ```bash
+pip install -r requirements.txt
 python verify.py
 ```
+*(For GPU acceleration, use `pip install -r requirements-gpu.txt`.)*
 
-### 2. Run Unit Tests
+### 2. Initialize Database & Admin Account
 ```bash
-python -m unittest tests/test_vizio.py
+python migrate_data.py
+python setup_admin.py
 ```
 
-### 3. Launch VIZIO Backend & Dashboard
+### 3. Run the Application
+
+**Option A — Web Attendance & Academic Dashboard (Flask, port `5000`)**
+- Windows: double-click `run.bat` or run:
+  ```bash
+  python app.py
+  ```
+- Linux/macOS:
+  ```bash
+  ./run.sh
+  ```
+- Open `http://localhost:5000` (Public viewer: `/attendance`, Admin: `/admin/login`, Student: `/student/login`).
+
+**Option B — AI Surveillance & FastAPI Backend (port `8000`)**
 ```bash
 python main.py
 ```
-* **Web Dashboard**: Open `http://127.0.0.1:8000` in your browser.
-* **API Documentation**: Open `http://127.0.0.1:8000/docs`.
+- Dashboard: `http://127.0.0.1:8000`
+- Interactive API Docs: `http://127.0.0.1:8000/docs`
 
-### 4. Docker Deployment
+**Option C — Docker Deployment**
 ```bash
 docker-compose -f docker/docker-compose.yml up --build
 ```
 
 ---
 
-## 🎨 StitchMCP UI Interface Consultation
+## ⚙️ Configuration
 
-Front-end interfaces designed in **StitchMCP** under Project **`10658903877099529644`**:
-1. **Live CCTV Operator HUD (`354718c4d9214b3d99a31fadfd75ae07`)**: Dark mode glassmorphism HUD featuring silent face tracking, 2.5x scroll zoom reticle, pinned profile card with live CRUD, and red intruder alert card.
-2. **Attendance Engine Dashboard (`3a0a3292e3c449e88185d8057e466c2e`)**: KPI stats (Enrolled, Present, Late, Absent, Outsider Alerts), live logs table, session timeline (`09:00 - 17:00`), and CSV report export.
+Create a `.env` file in the project root (ignored by git) to override defaults in `config/config.py`:
+
+- `SECRET_KEY`: Flask session secret key
+- `SQLALCHEMY_DATABASE_URI`: Database connection URI (defaults to `instance/attendance.db`)
+- `CAMERA_SOURCE`: `0` for default webcam or an `rtsp://...` URL
+- `FRAME_WIDTH`, `FRAME_HEIGHT`, `FPS`: Camera stream resolution and frame rate
+- `ZOOM_TRIGGER_THRESHOLD`: Scroll-zoom threshold (default `2.5`)
+- `DETECTION_CONFIDENCE`, `CONFIDENCE_THRESHOLD`: Detection & cosine similarity thresholds (`0.5`, `0.75`)
+- `SESSION_START`, `LATE_CUTOFF`, `SESSION_END`: Attendance window (`09:00`, `09:15`, `17:00`)
+
+---
+
+## 🧪 Testing
+
+```bash
+python -m unittest discover -s tests
+```
 
 ---
 
@@ -103,5 +147,4 @@ Front-end interfaces designed in **StitchMCP** under Project **`1065890387709952
 * **Team**: MAVERICKS
 * **Lead Developer**: Aritra Mukhopadhyay, Soumadip Kumbhakar
 * **Branch**: B.Tech CSE (Artificial Intelligence & Machine Learning)
-* **Contact**: mukhopadhyayaritra635@gmail.com 
-* **Date**: August 2026
+* **Contact**: mukhopadhyayaritra635@gmail.com
