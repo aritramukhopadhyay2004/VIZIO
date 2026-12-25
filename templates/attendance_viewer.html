@@ -1,0 +1,185 @@
+{% extends "base.html" %} {% block title %}Attendance Viewer - Attendance
+Management{% endblock %} {% block content %}
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-bottom: 2.5px dashed var(--pencil); padding-bottom: 0.6rem; margin-bottom: 1.2rem;">
+    <h2 style="border-bottom: none; margin-bottom: 0; padding-bottom: 0;">📅 Daily Attendance Viewer</h2>
+    <a href="{{ url_for('student_login') }}" class="btn btn-success" style="font-weight: 700;">
+      🎓 Student Portal
+    </a>
+  </div>
+
+  <form method="GET" action="{{ url_for('attendance_viewer') }}" class="controls" style="background: #fdfbf7; border: 2px dashed var(--pencil); border-radius: var(--wobbly-md); padding: 0.9rem 1rem;">
+    <div>
+      <label for="dateInput">Date: *</label>
+      <input type="date" id="dateInput" name="date" value="{{ date }}" required />
+    </div>
+
+    <div>
+      <label for="filterSchool">School: *</label>
+      <select id="filterSchool" name="school" required onchange="onViewerSchoolChange()">
+        <option value="">-- Select School --</option>
+        {% for sch_name in tnu_academics.keys() %}
+        <option value="{{ sch_name }}" {% if sch_name == selected_school %}selected{% endif %}>{{ sch_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="filterDept">Department: *</label>
+      <select id="filterDept" name="department" required onchange="onViewerDeptChange()">
+        <option value="">-- Select Department --</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="filterClass">Class / Program: *</label>
+      <select id="filterClass" name="class_name" required>
+        <option value="">-- Select Program --</option>
+      </select>
+    </div>
+
+    <button type="submit" class="btn btn-primary">View</button>
+    <a href="{{ url_for('attendance_viewer') }}" class="btn btn-secondary">Reset</a>
+  </form>
+
+  {% if filters_complete %}
+  <!-- Summary Cards -->
+  <div class="summary">
+    <div class="summary-item present">
+      <h3>Present</h3>
+      <div class="value">{{ summary.present }}</div>
+    </div>
+    <div class="summary-item absent">
+      <h3>Absent</h3>
+      <div class="value">{{ summary.absent }}</div>
+    </div>
+    <div class="summary-item leave">
+      <h3>Leave</h3>
+      <div class="value">{{ summary.leave }}</div>
+    </div>
+    <div class="summary-item">
+      <h3>Unknown</h3>
+      <div class="value">{{ summary.unknown }}</div>
+    </div>
+    <div class="summary-item">
+      <h3>Total</h3>
+      <div class="value">{{ summary.total_students }}</div>
+    </div>
+  </div>
+
+  <!-- Attendance Grid -->
+  <div style="overflow-x: auto;">
+  <table style="table-layout: fixed; width: 100%; min-width: 960px;">
+    <thead>
+      <tr>
+        <th style="width: 150px; vertical-align: middle;">Student UID</th>
+        <th style="width: 190px; vertical-align: middle;">Student Name</th>
+        {% for period in periods %}
+        <th style="width: 105px; text-align: center; vertical-align: top; padding: 0.65rem 0.35rem;">
+          <div style="font-size: 1rem;">{{ period.name }}</div>
+          <div style="font-size: 0.78rem; white-space: nowrap; color: #5a564f;">({{ period.start }}-{{ period.end }})</div>
+          {% if day_subjects and day_subjects.get(loop.index) %}
+          <div style="font-size: 0.8rem; line-height: 1.15; color: var(--ballpoint-blue); margin-top: 0.25rem; word-break: break-word;">
+            {{ day_subjects[loop.index].subject }}{% if day_subjects[loop.index].is_practical %} <span style="color: var(--marker-red);">[Prac]</span>{% endif %}
+          </div>
+          {% endif %}
+        </th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for student in grid_data %}
+      <tr>
+        <td><strong>{{ student.uid }}</strong></td>
+        <td>
+          <strong>{{ student.name }}</strong>
+          {% if student.department or student.class_name %}
+          <div style="font-size: 0.85rem; color: #5a564f;">
+            {{ student.department }}{% if student.department and student.class_name %} • {% endif %}{{ student.class_name }}
+          </div>
+          {% endif %}
+        </td>
+        {% for period_data in student.periods %}
+        <td style="text-align: center;">
+          <span class="status-badge status-{{ period_data.status }}">
+            {% if period_data.status == 'present' %}✓ {% elif period_data.status
+            == 'absent' %}✗ {% elif period_data.status == 'leave' %}L {% else
+            %}? {% endif %}
+          </span>
+        </td>
+        {% endfor %}
+      </tr>
+      {% else %}
+      <tr>
+        <td
+          colspan="{{ periods|length + 2 }}"
+          style="text-align: center; padding: 2rem"
+        >
+          No students found or no attendance data for this date.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+
+  <div style="margin-top: 1rem; font-size: 0.9rem; color: #666">
+    <p>
+      <strong>Legend:</strong> <span style="color: #155724">✓ = Present</span> |
+      <span style="color: #721c24">✗ = Absent</span> |
+      <span style="color: #856404">L = Leave</span> |
+      <span style="color: #383d41">? = Unknown</span>
+    </p>
+  </div>
+  {% else %}
+  <div style="text-align: center; padding: 2.5rem 1rem; background: #fff9c4; border: 2.5px dashed var(--pencil); border-radius: var(--wobbly-md); margin-top: 1rem;">
+    <h3 style="margin-bottom: 0.4rem;">📋 Choose Date, School, Department &amp; Class / Program</h3>
+    <p style="color: #5a564f;">Select all required fields above and click <strong>View</strong> to display the attendance records.</p>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+  const TNU_ACADEMICS = {{ tnu_academics | tojson }};
+  const INITIAL_DEPT = {{ selected_department | tojson }};
+  const INITIAL_CLASS = {{ selected_class | tojson }};
+
+  function onViewerSchoolChange(preserveSelection = false) {
+    const sch = document.getElementById('filterSchool').value;
+    const deptSel = document.getElementById('filterDept');
+    const classSel = document.getElementById('filterClass');
+    deptSel.innerHTML = '<option value="">-- Select Department --</option>';
+    classSel.innerHTML = '<option value="">-- Select Program --</option>';
+
+    if (sch && TNU_ACADEMICS[sch]) {
+      Object.keys(TNU_ACADEMICS[sch].departments).forEach(dept => {
+        const opt = document.createElement('option');
+        opt.value = dept;
+        opt.textContent = dept;
+        if (preserveSelection && dept === INITIAL_DEPT) opt.selected = true;
+        deptSel.appendChild(opt);
+      });
+    }
+    onViewerDeptChange(preserveSelection);
+  }
+
+  function onViewerDeptChange(preserveSelection = false) {
+    const sch = document.getElementById('filterSchool').value;
+    const dept = document.getElementById('filterDept').value;
+    const classSel = document.getElementById('filterClass');
+    classSel.innerHTML = '<option value="">-- Select Program --</option>';
+
+    if (sch && dept && TNU_ACADEMICS[sch] && TNU_ACADEMICS[sch].departments[dept]) {
+      TNU_ACADEMICS[sch].departments[dept].forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.name;
+        opt.textContent = p.name;
+        if (preserveSelection && p.name === INITIAL_CLASS) opt.selected = true;
+        classSel.appendChild(opt);
+      });
+    }
+  }
+
+  onViewerSchoolChange(true);
+</script>
+{% endblock %}

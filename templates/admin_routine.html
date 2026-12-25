@@ -1,0 +1,361 @@
+{% extends "base.html" %} 
+{% block title %}Routine & Class Schedule Slots - VIZIO Admin{% endblock %} 
+{% block content %}
+
+{% set active_page = 'routine' %}
+{% include "admin_nav.html" %}
+
+<!-- TNU Weekly Class Routine (June - December Odd Sem) -->
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-bottom: 2.5px dashed var(--pencil); padding-bottom: 0.6rem; margin-bottom: 1.2rem;">
+    <div>
+      <h2 style="border-bottom: none; margin: 0; padding: 0;">📚 TNU Odd Semester Weekly Class Routine</h2>
+      <p style="margin: 0.2rem 0 0 0; color: #5a564f;">
+        Session: June – December (Sem 1, 3, 5, 7, 9) • Recess: 12:30 – 14:10 • Practical = P5 + P6 continuous
+      </p>
+    </div>
+  </div>
+
+  <div class="controls" style="background: #fdfbf7; border: 2px dashed var(--pencil); border-radius: var(--wobbly-md); padding: 0.9rem 1rem;">
+    <div>
+      <label for="rtSchool">School:</label>
+      <select id="rtSchool" onchange="onRtSchoolChange()">
+        <option value="">-- Select School --</option>
+        {% for sch_name in tnu_academics.keys() %}
+        <option value="{{ sch_name }}">{{ sch_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="rtDept">Department:</label>
+      <select id="rtDept" onchange="onRtDeptChange()">
+        <option value="">-- Select Department --</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="rtClass">Class / Program:</label>
+      <select id="rtClass" onchange="loadClassRoutine()">
+        <option value="">-- Select Program --</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="rtSem">Semester:</label>
+      <select id="rtSem" onchange="loadClassRoutine()">
+        <option value="1">Sem 1</option>
+        <option value="3" selected>Sem 3</option>
+        <option value="5">Sem 5</option>
+        <option value="7">Sem 7</option>
+        <option value="9">Sem 9</option>
+      </select>
+    </div>
+
+    <button type="button" class="btn btn-primary" onclick="loadClassRoutine()">Load Routine</button>
+    <button type="button" class="btn btn-success" id="saveClassRoutineBtn" style="display: none;" onclick="saveClassRoutine()">💾 Save Class Routine</button>
+  </div>
+
+  <div id="rtStatus" class="alert alert-info" style="display: none;"></div>
+
+  <div id="rtGridWrap" style="overflow-x: auto; display: none;">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 70px;">Day</th>
+          <th>P1<br><small>(09:30-10:30)</small></th>
+          <th>P2<br><small>(10:30-11:30)</small></th>
+          <th>P3<br><small>(11:30-12:30)</small></th>
+          <th style="background: #ffe2e2; color: var(--marker-red); width: 95px; text-align: center;">RECESS<br><small>(12:30-14:10)</small></th>
+          <th>P4<br><small>(14:10-15:10)</small></th>
+          <th>P5 (Prac)<br><small>(15:10-16:10)</small></th>
+          <th>P6 (Prac)<br><small>(16:10-17:10)</small></th>
+        </tr>
+      </thead>
+      <tbody id="rtBody"></tbody>
+    </table>
+  </div>
+
+  <div id="rtEmpty" style="text-align: center; padding: 1.8rem; background: #fff9c4; border: 2px dashed var(--pencil); border-radius: var(--wobbly-md);">
+    Select <strong>School</strong>, <strong>Department</strong>, <strong>Class / Program</strong>, and <strong>Semester</strong> to view or edit the weekly routine.
+  </div>
+</div>
+
+<script>
+const TNU_ACADEMICS_RT = {{ tnu_academics | tojson }};
+const RT_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function onRtSchoolChange() {
+  const sch = document.getElementById('rtSchool').value;
+  const deptSel = document.getElementById('rtDept');
+  const clsSel = document.getElementById('rtClass');
+  deptSel.innerHTML = '<option value="">-- Select Department --</option>';
+  clsSel.innerHTML = '<option value="">-- Select Program --</option>';
+  if (sch && TNU_ACADEMICS_RT[sch]) {
+    Object.keys(TNU_ACADEMICS_RT[sch].departments).forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d;
+      opt.textContent = d;
+      deptSel.appendChild(opt);
+    });
+  }
+}
+
+function onRtDeptChange() {
+  const sch = document.getElementById('rtSchool').value;
+  const dept = document.getElementById('rtDept').value;
+  const clsSel = document.getElementById('rtClass');
+  clsSel.innerHTML = '<option value="">-- Select Program --</option>';
+  if (sch && dept && TNU_ACADEMICS_RT[sch] && TNU_ACADEMICS_RT[sch].departments[dept]) {
+    TNU_ACADEMICS_RT[sch].departments[dept].forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.name;
+      opt.textContent = p.name;
+      clsSel.appendChild(opt);
+    });
+  }
+}
+
+async function loadClassRoutine() {
+  const sch = document.getElementById('rtSchool').value;
+  const dept = document.getElementById('rtDept').value;
+  const cls = document.getElementById('rtClass').value;
+  const sem = document.getElementById('rtSem').value;
+  if (!sch || !dept || !cls) return;
+
+  const res = await fetch(`/api/routines?school=${encodeURIComponent(sch)}&department=${encodeURIComponent(dept)}&class_name=${encodeURIComponent(cls)}&semester=${sem}`);
+  const data = await res.json();
+  if (!data.success) return;
+
+  const tbody = document.getElementById('rtBody');
+  tbody.innerHTML = '';
+  RT_DAYS.forEach(day => {
+    const slots = data.routine[day] || [];
+    const tr = document.createElement('tr');
+    let html = `<td><strong>${day}</strong></td>`;
+    slots.forEach((slot, idx) => {
+      if (idx === 3) {
+        html += `<td style="text-align: center; background: #ffe2e2; color: var(--marker-red); font-weight: 700;">RECESS</td>`;
+      }
+      const bg = slot.is_practical ? 'background: #fff9c4;' : '';
+      html += `<td style="padding: 0.4rem; ${bg}"><input type="text" class="rt-cell-input" data-day="${day}" data-period="${slot.period}" data-prac="${slot.is_practical ? '1' : '0'}" value="${(slot.subject || '').replace(/"/g, '&quot;')}" style="width: 100%; min-width: 115px; padding: 0.35rem 0.5rem; font-size: 0.95rem;" /></td>`;
+    });
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('rtEmpty').style.display = 'none';
+  document.getElementById('rtGridWrap').style.display = 'block';
+  document.getElementById('saveClassRoutineBtn').style.display = 'inline-block';
+}
+
+async function saveClassRoutine() {
+  const sch = document.getElementById('rtSchool').value;
+  const dept = document.getElementById('rtDept').value;
+  const cls = document.getElementById('rtClass').value;
+  const sem = parseInt(document.getElementById('rtSem').value, 10);
+
+  const routine = {};
+  RT_DAYS.forEach(d => routine[d] = []);
+  document.querySelectorAll('.rt-cell-input').forEach(inp => {
+    const day = inp.dataset.day;
+    routine[day].push({
+      period: parseInt(inp.dataset.period, 10),
+      subject: inp.value.trim() || '-',
+      is_practical: inp.dataset.prac === '1'
+    });
+  });
+
+  const res = await fetch('/admin/routines/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ school: sch, department: dept, class_name: cls, semester: sem, session: 'June-December', routine })
+  });
+  const data = await res.json();
+  const st = document.getElementById('rtStatus');
+  st.style.display = 'block';
+  st.className = data.success ? 'alert alert-success' : 'alert alert-error';
+  st.innerText = data.message;
+}
+</script>
+
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h3 style="margin: 0; font-size: 1.3rem; font-weight: 700; color: #1e293b;">
+        ⏰ 4. Class Routine Slots & Schedule Manager
+      </h3>
+      <p style="margin: 0.2rem 0 0 0; font-size: 0.9rem; color: #64748b;">
+        Modify class periods, recess timings, and add/remove routine slots dynamically.
+      </p>
+    </div>
+    <button class="btn btn-primary" onclick="openAddSlotModal()" style="background: linear-gradient(135deg, #0284c7, #2563eb); border: none; padding: 0.6rem 1.2rem; border-radius: 8px; font-weight: 600;">
+      ➕ Add New Routine Slot
+    </button>
+  </div>
+
+  <!-- Routine Slots Table -->
+  <div style="overflow-x: auto;">
+    <table id="routineTable" style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+      <thead>
+        <tr style="background-color: #f1f5f9; text-align: left;">
+          <th style="padding: 0.75rem 1rem; border-bottom: 2px solid #cbd5e1;">Period #</th>
+          <th style="padding: 0.75rem 1rem; border-bottom: 2px solid #cbd5e1;">Slot Name</th>
+          <th style="padding: 0.75rem 1rem; border-bottom: 2px solid #cbd5e1;">Start Time</th>
+          <th style="padding: 0.75rem 1rem; border-bottom: 2px solid #cbd5e1;">End Time</th>
+          <th style="padding: 0.75rem 1rem; border-bottom: 2px solid #cbd5e1;">Type</th>
+          <th style="padding: 0.75rem 1rem; border-bottom: 2px solid #cbd5e1; text-align: center;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for slot in slots %}
+        <tr style="border-bottom: 1px solid #e2e8f0; {% if slot.is_recess %}background-color: #fff7ed;{% endif %}">
+          <td style="padding: 0.75rem 1rem; font-weight: 700; color: #334155;">
+            Period {{ slot.period_number }}
+          </td>
+          <td style="padding: 0.75rem 1rem; font-weight: 600; color: #0f172a;">
+            {{ slot.name }}
+          </td>
+          <td style="padding: 0.75rem 1rem; font-family: monospace; font-size: 1rem; color: #2563eb;">
+            {{ slot.start_time }}
+          </td>
+          <td style="padding: 0.75rem 1rem; font-family: monospace; font-size: 1rem; color: #2563eb;">
+            {{ slot.end_time }}
+          </td>
+          <td style="padding: 0.75rem 1rem;">
+            {% if slot.is_recess %}
+              <span style="background: #ffedd5; color: #c2410c; padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.8rem; font-weight: 700;">🔴 Recess / Break</span>
+            {% else %}
+              <span style="background: #e0f2fe; color: #0369a1; padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.8rem; font-weight: 700;">📘 Class Period</span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.75rem 1rem; text-align: center;">
+            <button class="btn btn-secondary" onclick="editSlot('{{ slot.id }}', '{{ slot.period_number }}', '{{ slot.name }}', '{{ slot.start_time }}', '{{ slot.end_time }}', {{ 'true' if slot.is_recess else 'false' }})" style="padding: 0.35rem 0.75rem; font-size: 0.85rem; margin-right: 0.4rem; background: #64748b; color: white; border: none; border-radius: 6px;">
+              ✏️ Edit
+            </button>
+            <button class="btn btn-danger" onclick="deleteSlot('{{ slot.id }}', '{{ slot.name }}')" style="padding: 0.35rem 0.75rem; font-size: 0.85rem; background: #ef4444; color: white; border: none; border-radius: 6px;">
+              🗑️ Delete
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" style="text-align: center; padding: 2rem; color: #94a3b8;">
+            No routine slots found. Click "Add New Routine Slot" to configure.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal for Add/Edit Routine Slot -->
+<div id="slotModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); z-index: 1000; align-items: center; justify-content: center;">
+  <div style="background: white; border-radius: 12px; padding: 1.75rem; width: 100%; max-width: 480px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);">
+    <h3 id="modalTitle" style="margin-top: 0; color: #0f172a; font-size: 1.25rem;">Add Routine Slot</h3>
+    
+    <form id="slotForm" onsubmit="saveSlot(event)">
+      <input type="hidden" id="slotId" name="slot_id" value="" />
+      
+      <div style="margin-bottom: 1rem;">
+        <label for="periodNumber" style="display: block; font-weight: 600; margin-bottom: 0.4rem; color: #334155;">Period Number:</label>
+        <input type="number" id="periodNumber" name="period_number" min="1" max="20" required style="width: 100%; padding: 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px;" />
+      </div>
+      
+      <div style="margin-bottom: 1rem;">
+        <label for="slotName" style="display: block; font-weight: 600; margin-bottom: 0.4rem; color: #334155;">Slot Name:</label>
+        <input type="text" id="slotName" name="name" placeholder="e.g. Period 1 or Recess" required style="width: 100%; padding: 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px;" />
+      </div>
+      
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+        <div>
+          <label for="startTime" style="display: block; font-weight: 600; margin-bottom: 0.4rem; color: #334155;">Start Time (HH:MM):</label>
+          <input type="time" id="startTime" name="start_time" required style="width: 100%; padding: 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px;" />
+        </div>
+        <div>
+          <label for="endTime" style="display: block; font-weight: 600; margin-bottom: 0.4rem; color: #334155;">End Time (HH:MM):</label>
+          <input type="time" id="endTime" name="end_time" required style="width: 100%; padding: 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px;" />
+        </div>
+      </div>
+      
+      <div style="margin-bottom: 1.5rem;">
+        <label style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600; color: #334155; cursor: pointer;">
+          <input type="checkbox" id="isRecess" name="is_recess" style="width: 1.1rem; height: 1.1rem;" />
+          Is Recess / Lunch Break?
+        </label>
+      </div>
+      
+      <div style="display: flex; justify-content: flex-end; gap: 0.75rem;">
+        <button type="button" onclick="closeSlotModal()" style="padding: 0.5rem 1rem; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 6px; font-weight: 600; cursor: pointer;">Cancel</button>
+        <button type="submit" style="padding: 0.5rem 1.25rem; border: none; background: #2563eb; color: white; border-radius: 6px; font-weight: 600; cursor: pointer;">Save Routine Slot</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  function openAddSlotModal() {
+    document.getElementById('modalTitle').textContent = '➕ Add Routine Slot';
+    document.getElementById('slotId').value = '';
+    document.getElementById('periodNumber').value = '{{ (slots|length) + 1 }}';
+    document.getElementById('slotName').value = 'Period ' + ('{{ (slots|length) + 1 }}');
+    document.getElementById('startTime').value = '09:30';
+    document.getElementById('endTime').value = '10:30';
+    document.getElementById('isRecess').checked = false;
+    document.getElementById('slotModal').style.display = 'flex';
+  }
+
+  function editSlot(id, number, name, start, end, isRecess) {
+    document.getElementById('modalTitle').textContent = '✏️ Edit Routine Slot';
+    document.getElementById('slotId').value = id;
+    document.getElementById('periodNumber').value = number;
+    document.getElementById('slotName').value = name;
+    document.getElementById('startTime').value = start;
+    document.getElementById('endTime').value = end;
+    document.getElementById('isRecess').checked = isRecess;
+    document.getElementById('slotModal').style.display = 'flex';
+  }
+
+  function closeSlotModal() {
+    document.getElementById('slotModal').style.display = 'none';
+  }
+
+  function saveSlot(e) {
+    e.preventDefault();
+    const formData = new FormData(document.getElementById('slotForm'));
+    
+    fetch('{{ url_for("admin_routine") }}', {
+      method: 'POST',
+      body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        alert('✓ ' + data.message);
+        window.location.reload();
+      } else {
+        alert('✗ Error: ' + data.message);
+      }
+    })
+    .catch(err => alert('Network error: ' + err));
+  }
+
+  function deleteSlot(id, name) {
+    if (confirm(`Are you sure you want to delete routine slot "${name}"?`)) {
+      fetch('{{ url_for("admin_routine") }}/delete/' + id, {
+        method: 'POST'
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success) {
+          alert('✓ ' + data.message);
+          window.location.reload();
+        } else {
+          alert('✗ Error: ' + data.message);
+        }
+      });
+    }
+  }
+</script>
+{% endblock %}

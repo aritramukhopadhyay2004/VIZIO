@@ -1,0 +1,144 @@
+{% extends "base.html" %} 
+{% block title %}2. View Reports - VIZIO Admin{% endblock %} 
+{% block content %}
+
+{% set active_page = 'reports' %}
+{% include "admin_nav.html" %}
+
+<div class="card" style="border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); padding: 1.5rem;">
+  <div style="margin-bottom: 1.5rem;">
+    <h3 style="margin: 0; font-size: 1.3rem; font-weight: 700; color: #1e293b;">
+      📊 2. View Attendance Reports
+    </h3>
+    <p style="margin: 0.2rem 0 0 0; font-size: 0.9rem; color: #64748b;">
+      Generate daily attendance summaries and individual student attendance metrics.
+    </p>
+  </div>
+
+  <div class="controls">
+    <label for="reportType">Report Type:</label>
+    <select id="reportType" onchange="changeReportType()">
+      <option value="daily" {% if report_type == 'daily' %}selected{% endif %}>Daily Summary</option>
+      <option value="student" {% if report_type == 'student' %}selected{% endif %}>Student Summary</option>
+    </select>
+
+    {% if report_type == 'daily' %}
+    <label for="dateInput">Date:</label>
+    <input
+      type="date"
+      id="dateInput"
+      value="{{ report_date }}"
+      max="{{ report_date }}"
+    />
+    <button class="btn btn-primary" onclick="loadReport()">Generate</button>
+    {% endif %}
+  </div>
+
+  {% if report_type == 'daily' %}
+  <!-- Daily Summary Report -->
+  <table>
+    <thead>
+      <tr>
+        <th>Period</th>
+        <th>Total Students</th>
+        <th>Present</th>
+        <th>Absent</th>
+        <th>Leave</th>
+        <th>Unknown</th>
+        <th>Attendance Rate</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for period in report_data %}
+      <tr>
+        <td><strong>{{ period.period }}</strong></td>
+        <td>{{ period.total_students }}</td>
+        <td>
+          <span class="status-badge status-present">{{ period.present }}</span>
+        </td>
+        <td>
+          <span class="status-badge status-absent">{{ period.absent }}</span>
+        </td>
+        <td>
+          <span class="status-badge status-leave">{{ period.leave }}</span>
+        </td>
+        <td>
+          <span class="status-badge status-unknown">{{ period.unknown }}</span>
+        </td>
+        <td>
+          {% if period.total_students > 0 %}
+          <strong
+            >{{ ((period.present / period.total_students) * 100)|round(1)
+            }}%</strong
+          >
+          {% else %} N/A {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <!-- Student Summary Report -->
+  <table>
+    <thead>
+      <tr>
+        <th>UID</th>
+        <th>Name</th>
+        <th>Total Classes</th>
+        <th>Present</th>
+        <th>Absent</th>
+        <th>Leave</th>
+        <th>Attendance %</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for student in report_data %}
+      <tr>
+        <td><strong>{{ student.uid }}</strong></td>
+        <td>{{ student.name }}</td>
+        <td>{{ student.total }}</td>
+        <td>
+          <span class="status-badge status-present">{{ student.present }}</span>
+        </td>
+        <td>
+          <span class="status-badge status-absent">{{ student.absent }}</span>
+        </td>
+        <td>
+          <span class="status-badge status-leave">{{ student.leave }}</span>
+        </td>
+        <td>
+          <strong {% if student.percentage
+            >= 75 %} style="color: #28a745;" {% elif student.percentage >= 50 %}
+            style="color: #ffc107;" {% else %} style="color: #dc3545;" {% endif
+            %} > {{ student.percentage }}%
+          </strong>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <div style="margin-top: 2rem; display: flex; gap: 1rem">
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary"
+      >← Back to Dashboard</a
+    >
+    <a href="{{ url_for('bulk_export') }}" class="btn btn-primary"
+      >📥 Export as Excel</a
+    >
+  </div>
+</div>
+
+<script>
+  function changeReportType() {
+    const reportType = document.getElementById("reportType").value;
+    window.location.href = '{{ url_for("admin_reports") }}?type=' + reportType;
+  }
+
+  function loadReport() {
+    const dateInput = document.getElementById("dateInput").value;
+    window.location.href =
+      '{{ url_for("admin_reports") }}?type=daily&date=' + dateInput;
+  }
+</script>
+{% endblock %}

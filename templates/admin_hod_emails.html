@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% block title %}7. HOD Emails & Weekly Reports - VIZIO Admin{% endblock %}
+
+{% block content %}
+{% set active_page = 'hod_emails' %}
+{% include "admin_nav.html" %}
+
+<!-- Weekly Report & SMTP Settings -->
+<div class="card">
+  <h2>📧 Automated Weekly HOD Reports (Every Sunday at 6:00 PM)</h2>
+  <p style="margin-bottom: 1rem; color: #5a564f;">
+    Every Sunday at <strong>6:00 PM</strong>, a multi-sheet Excel workbook (one sheet per date with that day's routine subjects &amp; timings) and CSV report are emailed to each class's assigned HOD (default: <strong>{{ settings.default_hod_email }}</strong>).
+  </p>
+
+  <form id="smtpForm" style="background: #fdfbf7; border: 2px dashed var(--pencil); border-radius: var(--wobbly-md); padding: 1.25rem; margin-bottom: 1.25rem;">
+    <h3 style="margin-bottom: 0.9rem;">⚙️ SMTP &amp; Automation Settings</h3>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+      <div>
+        <label style="display: block; font-weight: 700; margin-bottom: 0.25rem;">SMTP Server</label>
+        <input type="text" name="smtp_server" value="{{ settings.smtp_server }}" required style="width: 100%;" />
+      </div>
+      <div>
+        <label style="display: block; font-weight: 700; margin-bottom: 0.25rem;">SMTP Port</label>
+        <input type="number" name="smtp_port" value="{{ settings.smtp_port }}" required style="width: 100%;" />
+      </div>
+      <div>
+        <label style="display: block; font-weight: 700; margin-bottom: 0.25rem;">Sender Email (SMTP Username)</label>
+        <input type="email" name="smtp_username" value="{{ settings.smtp_username }}" placeholder="your-sender@gmail.com" style="width: 100%;" />
+      </div>
+      <div>
+        <label style="display: block; font-weight: 700; margin-bottom: 0.25rem;">App Password (SMTP Password)</label>
+        <input type="password" name="smtp_password" value="{{ settings.smtp_password }}" placeholder="Gmail App Password" style="width: 100%;" />
+      </div>
+      <div>
+        <label style="display: block; font-weight: 700; margin-bottom: 0.25rem;">Default HOD Email</label>
+        <input type="email" name="default_hod_email" value="{{ settings.default_hod_email }}" required style="width: 100%;" />
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.5rem; padding-top: 1.4rem;">
+        <input type="checkbox" id="enableAlerts" name="enable_alerts" {% if settings.enable_alerts %}checked{% endif %} style="width: 20px; height: 20px;" />
+        <label for="enableAlerts" style="font-weight: 700;">Enable 3-State Live Alerts</label>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+      <button type="submit" class="btn btn-primary">💾 Save SMTP Settings</button>
+      <button type="button" class="btn btn-success" onclick="sendWeeklyNow()">📤 Send Weekly Reports Now</button>
+      <a href="{{ url_for('download_weekly_report', fmt='xlsx') }}" class="btn btn-warning">📥 Download Weekly .XLSX (Per-Day Sheets)</a>
+      <a href="{{ url_for('download_weekly_report', fmt='csv') }}" class="btn btn-secondary">📥 Download Weekly .CSV</a>
+    </div>
+  </form>
+
+  <div id="smtpAlert" class="alert alert-info" style="display: none;"></div>
+</div>
+
+<!-- Assign HOD Email per Class -->
+<div class="card">
+  <h2>🏫 Assign HOD Email by School, Department &amp; Class</h2>
+
+  <form id="hodForm" style="background: #fdfbf7; border: 2px dashed var(--pencil); border-radius: var(--wobbly-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+      <div>
+        <label for="hodSchool" style="display: block; font-weight: 700; margin-bottom: 0.25rem;">School *</label>
+        <select id="hodSchool" name="school" required style="width: 100%;" onchange="onHodSchoolChange()">
+          <option value="">-- Select School --</option>
+          {% for sch_name in tnu_academics.keys() %}
+          <option value="{{ sch_name }}">{{ sch_name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label for="hodDept" style="display: block; font-weight: 700; margin-bottom: 0.25rem;">Department *</label>
+        <select id="hodDept" name="department" required style="width: 100%;" onchange="onHodDeptChange()">
+          <option value="">-- Select Department --</option>
+        </select>
+      </div>
+      <div>
+        <label for="hodClass" style="display: block; font-weight: 700; margin-bottom: 0.25rem;">Class / Program *</label>
+        <select id="hodClass" name="class_name" required style="width: 100%;">
+          <option value="">-- Select Program --</option>
+        </select>
+      </div>
+      <div>
+        <label for="hodName" style="display: block; font-weight: 700; margin-bottom: 0.25rem;">HOD Name</label>
+        <input type="text" id="hodName" name="hod_name" placeholder="e.g. Dr. S. Sen" style="width: 100%;" />
+      </div>
+      <div>
+        <label for="hodEmail" style="display: block; font-weight: 700; margin-bottom: 0.25rem;">HOD Email *</label>
+        <input type="email" id="hodEmail" name="hod_email" value="{{ settings.default_hod_email }}" required style="width: 100%;" />
+      </div>
+    </div>
+    <button type="submit" class="btn btn-success">💾 Save HOD Email</button>
+  </form>
+
+  <div id="hodAlert" class="alert alert-info" style="display: none;"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>School</th>
+        <th>Department</th>
+        <th>Class / Program</th>
+        <th>HOD Name</th>
+        <th>HOD Email</th>
+        <th style="text-align: center;">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for h in hod_list %}
+      <tr>
+        <td>{{ h.school }}</td>
+        <td>{{ h.department }}</td>
+        <td><strong>{{ h.class_name }}</strong></td>
+        <td>{{ h.hod_name or 'HOD' }}</td>
+        <td><strong>{{ h.hod_email }}</strong></td>
+        <td style="text-align: center;">
+          <button class="btn btn-danger" style="padding: 0.25rem 0.7rem; font-size: 0.9rem;" onclick="deleteHod({{ h.id }})">🗑️ Delete</button>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="6" style="text-align: center; padding: 1.5rem; color: #5a564f;">
+          No custom HOD emails assigned yet. All classes default to <strong>{{ settings.default_hod_email }}</strong>.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+const TNU_ACADEMICS_HOD = {{ tnu_academics | tojson }};
+
+function onHodSchoolChange() {
+  const sch = document.getElementById('hodSchool').value;
+  const deptSel = document.getElementById('hodDept');
+  const clsSel = document.getElementById('hodClass');
+  deptSel.innerHTML = '<option value="">-- Select Department --</option>';
+  clsSel.innerHTML = '<option value="">-- Select Program --</option>';
+  if (sch && TNU_ACADEMICS_HOD[sch]) {
+    Object.keys(TNU_ACADEMICS_HOD[sch].departments).forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d;
+      opt.textContent = d;
+      deptSel.appendChild(opt);
+    });
+  }
+}
+
+function onHodDeptChange() {
+  const sch = document.getElementById('hodSchool').value;
+  const dept = document.getElementById('hodDept').value;
+  const clsSel = document.getElementById('hodClass');
+  clsSel.innerHTML = '<option value="">-- Select Program --</option>';
+  if (sch && dept && TNU_ACADEMICS_HOD[sch] && TNU_ACADEMICS_HOD[sch].departments[dept]) {
+    TNU_ACADEMICS_HOD[sch].departments[dept].forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.name;
+      opt.textContent = p.name;
+      clsSel.appendChild(opt);
+    });
+  }
+}
+
+document.getElementById('smtpForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const box = document.getElementById('smtpAlert');
+  const res = await fetch('/admin/email-settings', { method: 'POST', body: new FormData(this) });
+  const data = await res.json();
+  box.style.display = 'block';
+  box.className = data.success ? 'alert alert-success' : 'alert alert-error';
+  box.innerText = data.message;
+});
+
+document.getElementById('hodForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const box = document.getElementById('hodAlert');
+  const res = await fetch('/admin/hod-emails', { method: 'POST', body: new FormData(this) });
+  const data = await res.json();
+  box.style.display = 'block';
+  box.className = data.success ? 'alert alert-success' : 'alert alert-error';
+  box.innerText = data.message;
+  if (data.success) setTimeout(() => location.reload(), 600);
+});
+
+async function deleteHod(id) {
+  if (!confirm('Remove this HOD email assignment?')) return;
+  const res = await fetch(`/admin/hod-emails/delete/${id}`, { method: 'POST' });
+  const data = await res.json();
+  if (data.success) location.reload();
+}
+
+async function sendWeeklyNow() {
+  const box = document.getElementById('smtpAlert');
+  box.style.display = 'block';
+  box.className = 'alert alert-info';
+  box.innerText = '⏳ Generating multi-sheet reports and sending emails to HODs...';
+  const res = await fetch('/admin/reports/send-weekly', { method: 'POST' });
+  const data = await res.json();
+  box.className = data.success ? 'alert alert-success' : 'alert alert-error';
+  box.innerText = data.message;
+}
+</script>
+{% endblock %}

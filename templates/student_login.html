@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Student Portal Login - Attendance Sketchbook{% endblock %}
+
+{% block content %}
+<div style="max-width: 480px; margin: 2.5rem auto;">
+  <div class="card" style="background: #fff9c4; transform: rotate(-1deg);">
+    <div style="position: absolute; top: -12px; left: 50%; transform: translateX(-50%) rotate(-2deg); width: 90px; height: 22px; background: rgba(229, 224, 216, 0.9); border: 2px solid rgba(45, 45, 45, 0.4);"></div>
+
+    <h2 style="text-align: center; font-size: 2rem;">🎓 Student Portal Login</h2>
+
+    {% if error %}
+    <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="{{ url_for('student_login') }}">
+      <div style="margin-bottom: 1.1rem;">
+        <label for="uid" style="display: block; font-weight: 700; margin-bottom: 0.3rem;">Student ID (UID) *</label>
+        <input
+          type="text"
+          id="uid"
+          name="uid"
+          value="{{ uid_val or '' }}"
+          placeholder="e.g. TNU2023053100029"
+          required
+          style="width: 100%;"
+        />
+      </div>
+
+      <div id="studentNameBox" style="margin-bottom: 1.1rem; padding: 0.65rem 1rem; background: #ffffff; border: 2px dashed var(--pencil); border-radius: var(--wobbly-md); display: none;">
+        <span style="font-size: 0.95rem; color: #5a564f;">Student Name:</span><br />
+        <strong id="fetchedStudentName" style="font-family: 'Kalam', cursive; font-size: 1.35rem; color: var(--ballpoint-blue);"></strong>
+      </div>
+
+      <div style="margin-bottom: 1.4rem;">
+        <label for="password" style="display: block; font-weight: 700; margin-bottom: 0.3rem;">Password *</label>
+        <input
+          type="password"
+          id="password"
+          name="password"
+          placeholder="Enter password created by Admin"
+          required
+          style="width: 100%;"
+        />
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width: 100%; font-size: 1.25rem;">
+        ✏️ Open My Attendance Calendar
+      </button>
+    </form>
+
+    <div style="text-align: center; margin-top: 1.2rem; font-size: 1rem;">
+      <a href="{{ url_for('attendance_viewer') }}" style="color: var(--ballpoint-blue); font-weight: 700;">← Back to Daily Attendance Viewer</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const uidInput = document.getElementById('uid');
+const nameBox = document.getElementById('studentNameBox');
+const nameText = document.getElementById('fetchedStudentName');
+let lookupTimer = null;
+
+async function lookupStudent() {
+  const uid = uidInput.value.trim();
+  if (uid.length < 4) {
+    nameBox.style.display = 'none';
+    return;
+  }
+  try {
+    const res = await fetch('/api/student/lookup/' + encodeURIComponent(uid));
+    const data = await res.json();
+    if (data.found) {
+      nameText.innerText = data.name + (data.has_password ? '' : ' (No password set yet)');
+      nameText.style.color = data.has_password ? 'var(--ballpoint-blue)' : 'var(--marker-red)';
+      nameBox.style.display = 'block';
+    } else {
+      nameText.innerText = 'Student ID not found';
+      nameText.style.color = 'var(--marker-red)';
+      nameBox.style.display = 'block';
+    }
+  } catch (e) {
+    nameBox.style.display = 'none';
+  }
+}
+
+uidInput.addEventListener('input', () => {
+  clearTimeout(lookupTimer);
+  lookupTimer = setTimeout(lookupStudent, 250);
+});
+uidInput.addEventListener('blur', lookupStudent);
+if (uidInput.value.trim()) lookupStudent();
+</script>
+{% endblock %}

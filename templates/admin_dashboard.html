@@ -1,0 +1,420 @@
+{% extends "base.html" %} 
+{% block title %}5. Attendance Grid Edit - VIZIO Admin{% endblock %} 
+{% block content %}
+
+{% set active_page = 'dashboard' %}
+{% include "admin_nav.html" %}
+
+<div class="card" style="border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); padding: 1.5rem;">
+  <div style="margin-bottom: 1.5rem;">
+    <h3 style="margin: 0; font-size: 1.3rem; font-weight: 700; color: #1e293b;">
+      ✏️ 5. Daily Attendance Grid Edit
+    </h3>
+    <p style="margin: 0.2rem 0 0 0; font-size: 0.9rem; color: #64748b;">
+      Directly edit or update individual student attendance statuses for specific periods and dates.
+    </p>
+  </div>
+
+  <form method="GET" action="{{ url_for('admin_dashboard') }}" class="controls" style="background: #fdfbf7; border: 2px dashed var(--pencil); border-radius: var(--wobbly-md); padding: 0.9rem 1rem;">
+    <div>
+      <label for="dateInput">Date: *</label>
+      <input type="date" id="dateInput" name="date" value="{{ date }}" required />
+    </div>
+
+    <div>
+      <label for="filterSchool">School: *</label>
+      <select id="filterSchool" name="school" required onchange="onAdminGridSchoolChange()">
+        <option value="">-- Select School --</option>
+        {% for sch_name in tnu_academics.keys() %}
+        <option value="{{ sch_name }}" {% if sch_name == selected_school %}selected{% endif %}>{{ sch_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <label for="filterDept">Department: *</label>
+      <select id="filterDept" name="department" required onchange="onAdminGridDeptChange()">
+        <option value="">-- Select Department --</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="filterClass">Class / Program: *</label>
+      <select id="filterClass" name="class_name" required>
+        <option value="">-- Select Program --</option>
+      </select>
+    </div>
+
+    <button type="submit" class="btn btn-primary">View</button>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">Reset</a>
+  </form>
+
+  {% if filters_complete %}
+  <!-- Attendance Grid -->
+  <div style="overflow-x: auto">
+    <table id="attendanceTable" style="table-layout: fixed; width: 100%; min-width: 980px;">
+      <thead>
+        <tr>
+          <th
+            style="
+              width: 150px;
+              position: sticky;
+              left: 0;
+              background-color: var(--postit-yellow);
+              z-index: 10;
+              vertical-align: middle;
+            "
+          >
+            Student UID
+          </th>
+          <th
+            style="
+              width: 190px;
+              position: sticky;
+              left: 150px;
+              background-color: var(--postit-yellow);
+              z-index: 10;
+              vertical-align: middle;
+            "
+          >
+            Student Name
+          </th>
+          {% for period in periods %}
+          <th style="width: 105px; text-align: center; vertical-align: top; padding: 0.65rem 0.35rem;">
+            <div style="font-size: 1rem;">{{ period.name }}</div>
+            <div style="font-size: 0.78rem; white-space: nowrap; color: #5a564f;">({{ period.start }}-{{ period.end }})</div>
+            {% if day_subjects and day_subjects.get(loop.index) %}
+            <div style="font-size: 0.8rem; line-height: 1.15; color: var(--ballpoint-blue); margin-top: 0.25rem; word-break: break-word;">
+              {{ day_subjects[loop.index].subject }}{% if day_subjects[loop.index].is_practical %} <span style="color: var(--marker-red);">[Prac]</span>{% endif %}
+            </div>
+            {% endif %}
+          </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for student in grid_data %}
+        <tr data-student-id="{{ student.student_id }}">
+          <td
+            style="
+              position: sticky;
+              left: 0;
+              background-color: #f9f9f9;
+              z-index: 5;
+            "
+          >
+            <strong>{{ student.uid }}</strong>
+          </td>
+          <td
+            style="
+              position: sticky;
+              left: 150px;
+              background-color: #f9f9f9;
+              z-index: 5;
+            "
+          >
+            {{ student.name }}
+          </td>
+          {% for period_data in student.periods %}
+          <td style="text-align: center">
+            <select
+              class="attendance-select"
+              data-student-id="{{ student.student_id }}"
+              data-period="{{ period_data.period }}"
+              data-original="{{ period_data.status }}"
+              onchange="markChanged(this)"
+            >
+              <option value="present" {% if period_data.status == 'present' %}selected{% endif %}>Present</option>
+              <option value="absent" {% if period_data.status == 'absent' %}selected{% endif %}>Absent</option>
+              <option value="leave" {% if period_data.status == 'leave' %}selected{% endif %}>Leave</option>
+              <option value="unknown" {% if period_data.status == 'unknown' %}selected{% endif %}>Unknown</option>
+            </select>
+          </td>
+          {% endfor %}
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" style="text-align: center; padding: 2rem">
+            No students found
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Action Buttons -->
+  <div style="margin-top: 2rem; display: flex; gap: 1rem; flex-wrap: wrap">
+    <button class="btn btn-success" onclick="saveChanges()" id="saveBtn">
+      💾 Save Changes
+    </button>
+    <button class="btn btn-warning" onclick="resetChanges()">🔄 Reset</button>
+    <a href="{{ url_for('admin_reports') }}" class="btn btn-info"
+      >📊 View Reports</a
+    >
+    <a href="{{ url_for('bulk_import') }}" class="btn btn-info"
+      >📤 Bulk Import</a
+    >
+    <a href="{{ url_for('bulk_export') }}" class="btn btn-info"
+      >📥 Bulk Export</a
+    >
+  </div>
+
+  <!-- Status Message -->
+  <div
+    id="statusMessage"
+    style="margin-top: 1rem; display: none; padding: 1rem; border-radius: 4px"
+  ></div>
+  {% else %}
+  <div style="text-align: center; padding: 2.5rem 1rem; background: #fff9c4; border: 2.5px dashed var(--pencil); border-radius: var(--wobbly-md); margin-top: 1rem;">
+    <h3 style="margin-bottom: 0.4rem;">📋 Choose Date, School, Department &amp; Class / Program</h3>
+    <p style="color: #5a564f;">Select all required fields above and click <strong>View</strong> to load and edit the attendance grid.</p>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+const TNU_ACADEMICS = {{ tnu_academics | tojson }};
+const INITIAL_DEPT = {{ selected_department | tojson }};
+const INITIAL_CLASS = {{ selected_class | tojson }};
+
+function onAdminGridSchoolChange(preserveSelection = false) {
+  const sch = document.getElementById('filterSchool').value;
+  const deptSel = document.getElementById('filterDept');
+  const classSel = document.getElementById('filterClass');
+  deptSel.innerHTML = '<option value="">-- Select Department --</option>';
+  classSel.innerHTML = '<option value="">-- Select Program --</option>';
+
+  if (sch && TNU_ACADEMICS[sch]) {
+    Object.keys(TNU_ACADEMICS[sch].departments).forEach(dept => {
+      const opt = document.createElement('option');
+      opt.value = dept;
+      opt.textContent = dept;
+      if (preserveSelection && dept === INITIAL_DEPT) opt.selected = true;
+      deptSel.appendChild(opt);
+    });
+  }
+  onAdminGridDeptChange(preserveSelection);
+}
+
+function onAdminGridDeptChange(preserveSelection = false) {
+  const sch = document.getElementById('filterSchool').value;
+  const dept = document.getElementById('filterDept').value;
+  const classSel = document.getElementById('filterClass');
+  classSel.innerHTML = '<option value="">-- Select Program --</option>';
+
+  if (sch && dept && TNU_ACADEMICS[sch] && TNU_ACADEMICS[sch].departments[dept]) {
+    TNU_ACADEMICS[sch].departments[dept].forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.name;
+      opt.textContent = p.name;
+      if (preserveSelection && p.name === INITIAL_CLASS) opt.selected = true;
+      classSel.appendChild(opt);
+    });
+  }
+}
+
+onAdminGridSchoolChange(true);
+</script>
+
+<style>
+  .attendance-select {
+    width: 100%;
+    padding: 0.4rem;
+    border: 1px solid #ddd;
+    border-radius: 3px;
+    background-color: white;
+    cursor: pointer;
+  }
+
+  .attendance-select:focus {
+    outline: none;
+    border-color: #3498db;
+    box-shadow: 0 0 5px rgba(52, 152, 219, 0.3);
+  }
+
+  tr.changed {
+    background-color: #fff3cd !important;
+  }
+
+  .btn {
+    padding: 0.5rem 1rem;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: all 0.3s;
+  }
+
+  .btn-success {
+    background-color: #27ae60;
+    color: white;
+  }
+
+  .btn-success:hover {
+    background-color: #229954;
+  }
+
+  .btn-warning {
+    background-color: #f39c12;
+    color: white;
+  }
+
+  .btn-warning:hover {
+    background-color: #e67e22;
+  }
+
+  .btn-info {
+    background-color: #3498db;
+    color: white;
+  }
+
+  .btn-info:hover {
+    background-color: #2980b9;
+  }
+</style>
+
+<script>
+  const changedCells = new Set();
+
+  function markChanged(select) {
+    const original = select.getAttribute("data-original");
+    const current = select.value;
+    const row = select.closest("tr");
+
+    if (original !== current) {
+      changedCells.add(
+        `${select.getAttribute("data-student-id")}-${select.getAttribute("data-period")}`,
+      );
+      row.classList.add("changed");
+    } else {
+      changedCells.delete(
+        `${select.getAttribute("data-student-id")}-${select.getAttribute("data-period")}`,
+      );
+      if (
+        changedCells.size === 0 ||
+        !Array.from(row.querySelectorAll("select")).some(
+          (s) => s.value !== s.getAttribute("data-original"),
+        )
+      ) {
+        row.classList.remove("changed");
+      }
+    }
+
+    updateSaveButton();
+  }
+
+  function updateSaveButton() {
+    const saveBtn = document.getElementById("saveBtn");
+    if (changedCells.size > 0) {
+      saveBtn.style.opacity = "1";
+      saveBtn.style.cursor = "pointer";
+    } else {
+      saveBtn.style.opacity = "0.5";
+      saveBtn.style.cursor = "not-allowed";
+    }
+  }
+
+  function saveChanges() {
+    if (changedCells.size === 0) {
+      showMessage("No changes to save", "warning");
+      return;
+    }
+
+    const changes = [];
+    document.querySelectorAll(".attendance-select").forEach((select) => {
+      const original = select.getAttribute("data-original");
+      const current = select.value;
+
+      if (original !== current) {
+        changes.push({
+          student_id: select.getAttribute("data-student-id"),
+          period: select.getAttribute("data-period"),
+          status: current,
+        });
+      }
+    });
+
+    fetch(window.location.href, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ changes: changes }),
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.success) {
+          showMessage("✓ Attendance updated successfully", "success");
+          changedCells.clear();
+          document
+            .querySelectorAll("tr.changed")
+            .forEach((row) => row.classList.remove("changed"));
+          document.querySelectorAll(".attendance-select").forEach((select) => {
+            select.setAttribute("data-original", select.value);
+          });
+          updateSaveButton();
+        } else {
+          showMessage("✗ Error: " + data.message, "error");
+        }
+      })
+      .catch((error) => {
+        showMessage("✗ Network error: " + error, "error");
+      });
+  }
+
+  function resetChanges() {
+    if (changedCells.size === 0) {
+      showMessage("No changes to reset", "warning");
+      return;
+    }
+
+    document.querySelectorAll(".attendance-select").forEach((select) => {
+      select.value = select.getAttribute("data-original");
+    });
+
+    changedCells.clear();
+    document
+      .querySelectorAll("tr.changed")
+      .forEach((row) => row.classList.remove("changed"));
+    updateSaveButton();
+    showMessage("Changes reset", "info");
+  }
+
+  function changeDate() {
+    const dateInput = document.getElementById("dateInput").value;
+    if (dateInput) {
+      window.location.href = `?date=${dateInput}`;
+    }
+  }
+
+  function showMessage(message, type) {
+    const messageDiv = document.getElementById("statusMessage");
+    messageDiv.textContent = message;
+    messageDiv.style.display = "block";
+    messageDiv.style.backgroundColor =
+      type === "success"
+        ? "#d4edda"
+        : type === "error"
+          ? "#f8d7da"
+          : type === "warning"
+            ? "#fff3cd"
+            : "#d1ecf1";
+    messageDiv.style.color =
+      type === "success"
+        ? "#155724"
+        : type === "error"
+          ? "#721c24"
+          : type === "warning"
+            ? "#856404"
+            : "#0c5460";
+    messageDiv.style.borderLeft = `4px solid ${type === "success" ? "#28a745" : type === "error" ? "#dc3545" : type === "warning" ? "#ffc107" : "#17a2b8"}`;
+
+    setTimeout(() => {
+      messageDiv.style.display = "none";
+    }, 4000);
+  }
+
+  updateSaveButton();
+</script>
+{% endblock %}

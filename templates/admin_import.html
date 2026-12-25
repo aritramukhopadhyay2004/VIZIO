@@ -1,0 +1,158 @@
+{% extends "base.html" %} 
+{% block title %}3. Bulk Import & Export - VIZIO Admin{% endblock %} 
+{% block content %}
+
+{% set active_page = 'import' %}
+{% include "admin_nav.html" %}
+
+<div class="card" style="border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); padding: 1.5rem;">
+  <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h3 style="margin: 0; font-size: 1.3rem; font-weight: 700; color: #1e293b;">
+        📤 3. Bulk Import & Export Attendance Data
+      </h3>
+      <p style="margin: 0.2rem 0 0 0; font-size: 0.9rem; color: #64748b;">
+        Import class attendance spreadsheets (.xlsx) or export attendance reports to Excel.
+      </p>
+    </div>
+    <div>
+      <a href="{{ url_for('bulk_export') }}" class="btn btn-primary" style="background: linear-gradient(135deg, #059669, #10b981); border: none; padding: 0.6rem 1.2rem; border-radius: 8px; font-weight: 600; text-decoration: none; color: white;">
+        📥 Export All Records to Excel
+      </a>
+    </div>
+  </div>
+
+  <!-- Instructions -->
+  <div
+    style="
+      background-color: #e7f3ff;
+      padding: 1rem;
+      border-left: 4px solid #2196f3;
+      border-radius: 4px;
+      margin-bottom: 1.5rem;
+    "
+  >
+    <h3 style="margin-bottom: 0.5rem">📋 Import Instructions</h3>
+    <ul style="margin-left: 1.5rem">
+      <li>Upload an Excel file (.xlsx, .xls) or CSV file (.csv)</li>
+      <li>Required columns: <strong>UID</strong>, <strong>Date</strong></li>
+      <li>
+        Optional columns: <strong>Period1</strong>, <strong>Period2</strong>,
+        ... <strong>Period6</strong>
+      </li>
+      <li>
+        Attendance values: present, absent, leave, or unknown (case-insensitive)
+      </li>
+      <li>Date format: YYYY-MM-DD</li>
+      <li>
+        Example row: TNU2023053100002, 2024-01-15, present, present, absent,
+        leave, present, present
+      </li>
+    </ul>
+  </div>
+
+  <!-- Upload Form -->
+  <div style="margin-bottom: 2rem">
+    <label
+      for="fileInput"
+      style="display: block; margin-bottom: 0.5rem; font-weight: 500"
+      >Select File:</label
+    >
+    <input
+      type="file"
+      id="fileInput"
+      accept=".xlsx,.xls,.csv"
+      style="
+        padding: 0.5rem;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        width: 100%;
+      "
+    />
+  </div>
+
+  <div style="display: flex; gap: 1rem">
+    <button class="btn btn-success" onclick="uploadFile()">
+      📤 Upload & Import
+    </button>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary"
+      >← Cancel</a
+    >
+  </div>
+
+  <!-- Result Message -->
+  <div id="resultMessage" style="margin-top: 2rem"></div>
+
+  <!-- Preview Table -->
+  <div id="previewContainer" style="display: none; margin-top: 2rem">
+    <h3>Preview (First 10 rows)</h3>
+    <div style="overflow-x: auto">
+      <table id="previewTable">
+        <thead></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  function uploadFile() {
+    const fileInput = document.getElementById("fileInput");
+    const file = fileInput.files[0];
+
+    if (!file) {
+      showResult("Please select a file", "error");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    // Show loading message
+    showResult("Uploading and processing file...", "info");
+
+    fetch('{{ url_for("bulk_import") }}', {
+      method: "POST",
+      body: formData,
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.success) {
+          showResult("✓ " + data.message, "success");
+
+          if (data.errors && data.errors.length > 0) {
+            let errorHtml =
+              '<div class="alert alert-error"><strong>Warnings:</strong><ul style="margin-left: 1.5rem; margin-top: 0.5rem;">';
+            data.errors.forEach((error) => {
+              errorHtml += `<li>${error}</li>`;
+            });
+            errorHtml += "</ul></div>";
+            document.getElementById("resultMessage").innerHTML += errorHtml;
+          }
+        } else {
+          showResult("✗ " + data.message, "error");
+        }
+      })
+      .catch((error) => {
+        showResult("✗ Error: " + error.message, "error");
+      });
+  }
+
+  function showResult(message, type) {
+    const resultDiv = document.getElementById("resultMessage");
+
+    let alertClass = "alert-error";
+    if (type === "success") alertClass = "alert-success";
+    else if (type === "info") alertClass = "alert-info";
+
+    resultDiv.innerHTML = `<div class="alert ${alertClass}">${message}</div>`;
+  }
+
+  // File input change listener
+  document.getElementById("fileInput").addEventListener("change", function () {
+    if (this.files.length > 0) {
+      document.getElementById("resultMessage").innerHTML = "";
+    }
+  });
+</script>
+{% endblock %}

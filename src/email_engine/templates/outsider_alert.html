@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>VIZIO - Outsider Security Alert</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+        .card { max-width: 600px; margin: 0 auto; background-color: #450a0a; border-radius: 12px; border: 2px solid #ef4444; padding: 30px; box-shadow: 0 10px 25px rgba(239,68,68,0.3); }
+        .badge { display: inline-block; padding: 6px 16px; background-color: #dc2626; color: #ffffff; border-radius: 20px; font-weight: bold; font-size: 14px; text-transform: uppercase; }
+        h2 { color: #f87171; margin-top: 0; }
+        .detail-row { display: flex; justify-content: space-between; border-bottom: 1px solid #7f1d1d; padding: 10px 0; }
+        .footer { font-size: 12px; color: #fca5a5; text-align: center; margin-top: 25px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <span class="badge">SECURITY ALERT</span>
+        <h2>Unidentified Intruding Face Detected</h2>
+        <p>Attention Administrator,</p>
+        <p>An unknown person was detected by the VIZIO camera feed whose facial embedding does not match any enrolled database profile.</p>
+        
+        <div class="detail-row"><span>Event Timestamp:</span> <strong>{{ timestamp }}</strong></div>
+        <div class="detail-row"><span>Camera Feed:</span> <strong>{{ camera_source }}</strong></div>
+        <div class="detail-row"><span>Match Score:</span> <strong style="color: #ef4444;">Unrecognized (&lt; 0.75 Cosine Similarity)</strong></div>
+        
+        <div class="footer">
+            VIZIO Real-Time Visual Security & Surveillance Layer • Team MAVERICKS
+        </div>
+    </div>
+</body>
+</html>

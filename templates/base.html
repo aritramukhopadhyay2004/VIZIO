@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      {% block title %}Attendance Management Dashboard{% endblock %}
+    </title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Patrick+Hand&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
+    <style>
+      :root {
+        --paper-bg: #fdfbf7;
+        --pencil: #2d2d2d;
+        --muted-paper: #e5e0d8;
+        --marker-red: #ff4d4d;
+        --ballpoint-blue: #2d5da1;
+        --postit-yellow: #fff9c4;
+        --wobbly: 255px 15px 225px 15px / 15px 225px 15px 255px;
+        --wobbly-md: 18px 6px 22px 5px / 6px 20px 5px 18px;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Patrick Hand", cursive, sans-serif;
+        font-size: 18px;
+        background-color: var(--paper-bg);
+        background-image: radial-gradient(var(--muted-paper) 1.2px, transparent 1.2px);
+        background-size: 24px 24px;
+        color: var(--pencil);
+      }
+
+      h1, h2, h3, h4 {
+        font-family: "Kalam", cursive, sans-serif;
+        font-weight: 700;
+        color: var(--pencil);
+      }
+
+      .navbar {
+        background-color: #ffffff;
+        color: var(--pencil);
+        padding: 0.9rem 2rem;
+        border-bottom: 3px dashed var(--pencil);
+      }
+
+      .navbar-content {
+        max-width: 1200px;
+        margin: 0 auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      .navbar h1 {
+        font-size: 1.7rem;
+        transform: rotate(-1deg);
+      }
+
+      .nav-links {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
+      .nav-links a {
+        color: var(--pencil);
+        background: #ffffff;
+        text-decoration: none;
+        padding: 0.45rem 1.1rem;
+        border: 2.5px solid var(--pencil);
+        border-radius: var(--wobbly);
+        box-shadow: 3px 3px 0px 0px var(--pencil);
+        font-size: 1.05rem;
+        transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease;
+      }
+
+      .nav-links a:hover {
+        background-color: var(--postit-yellow);
+        transform: translate(1px, 1px) rotate(-1deg);
+        box-shadow: 2px 2px 0px 0px var(--pencil);
+      }
+
+      .nav-links a:active {
+        transform: translate(3px, 3px);
+        box-shadow: none;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 2rem auto;
+        padding: 0 1.25rem;
+      }
+
+      .card {
+        background: #ffffff;
+        border: 2.5px solid var(--pencil);
+        border-radius: var(--wobbly-md);
+        box-shadow: 6px 6px 0px 0px var(--pencil);
+        padding: 2rem;
+        margin-bottom: 2rem;
+        position: relative;
+      }
+
+      .card h2 {
+        margin-bottom: 1.2rem;
+        font-size: 1.8rem;
+        color: var(--pencil);
+        border-bottom: 2.5px dashed var(--pencil);
+        padding-bottom: 0.45rem;
+      }
+
+      .controls {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .controls label {
+        font-weight: 700;
+        color: var(--pencil);
+      }
+
+      input[type="text"],
+      input[type="password"],
+      input[type="email"],
+      input[type="number"],
+      input[type="date"],
+      input[type="time"],
+      input[type="file"],
+      select,
+      textarea {
+        font-family: "Patrick Hand", cursive, sans-serif;
+        padding: 0.55rem 0.9rem;
+        border: 2.5px solid var(--pencil);
+        border-radius: var(--wobbly);
+        background: #ffffff;
+        color: var(--pencil);
+        font-size: 1.05rem;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      input:focus,
+      select:focus,
+      textarea:focus {
+        outline: none;
+        border-color: var(--ballpoint-blue);
+        box-shadow: 0 0 0 3px rgba(45, 93, 161, 0.2);
+      }
+
+      .btn {
+        font-family: "Patrick Hand", cursive, sans-serif;
+        padding: 0.55rem 1.3rem;
+        border: 3px solid var(--pencil);
+        border-radius: var(--wobbly);
+        background-color: #ffffff;
+        color: var(--pencil);
+        box-shadow: 4px 4px 0px 0px var(--pencil);
+        font-size: 1.1rem;
+        cursor: pointer;
+        transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease, color 0.1s ease;
+        text-decoration: none;
+        display: inline-block;
+        text-align: center;
+      }
+
+      .btn:hover {
+        background-color: var(--marker-red);
+        color: #ffffff;
+        transform: translate(2px, 2px) rotate(-1deg);
+        box-shadow: 2px 2px 0px 0px var(--pencil);
+      }
+
+      .btn:active {
+        transform: translate(4px, 4px);
+        box-shadow: none;
+      }
+
+      .btn-primary {
+        background-color: #ffffff;
+        color: var(--pencil);
+      }
+
+      .btn-primary:hover {
+        background-color: var(--marker-red);
+        color: #ffffff;
+      }
+
+      .btn-success {
+        background-color: var(--postit-yellow);
+        color: var(--pencil);
+      }
+
+      .btn-success:hover {
+        background-color: var(--ballpoint-blue);
+        color: #ffffff;
+      }
+
+      .btn-danger {
+        background-color: var(--marker-red);
+        color: #ffffff;
+      }
+
+      .btn-danger:hover {
+        background-color: var(--pencil);
+        color: #ffffff;
+      }
+
+      .btn-warning {
+        background-color: var(--postit-yellow);
+        color: var(--pencil);
+      }
+
+      .btn-warning:hover {
+        background-color: var(--marker-red);
+        color: #ffffff;
+      }
+
+      .btn-secondary {
+        background-color: var(--muted-paper);
+        color: var(--pencil);
+      }
+
+      .btn-secondary:hover {
+        background-color: var(--ballpoint-blue);
+        color: #ffffff;
+      }
+
+      .alert {
+        padding: 0.9rem 1.2rem;
+        border: 2.5px solid var(--pencil);
+        border-radius: var(--wobbly-md);
+        box-shadow: 3px 3px 0px 0px var(--pencil);
+        margin-bottom: 1.2rem;
+      }
+
+      .alert-error {
+        background-color: #ffe2e2;
+        color: var(--pencil);
+        border-color: var(--marker-red);
+      }
+
+      .alert-success {
+        background-color: var(--postit-yellow);
+        color: var(--pencil);
+      }
+
+      .alert-info {
+        background-color: #e6effa;
+        color: var(--pencil);
+        border-color: var(--ballpoint-blue);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 1rem;
+        background: #ffffff;
+      }
+
+      table thead {
+        background-color: var(--postit-yellow);
+        border-bottom: 3px solid var(--pencil);
+      }
+
+      table th {
+        font-family: "Kalam", cursive, sans-serif;
+        padding: 0.85rem 1rem;
+        text-align: left;
+        font-weight: 700;
+        color: var(--pencil);
+      }
+
+      table td {
+        padding: 0.75rem 1rem;
+        border-bottom: 1.5px dashed var(--muted-paper);
+      }
+
+      table tbody tr:hover {
+        background-color: var(--paper-bg);
+      }
+
+      .status-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border: 2px solid var(--pencil);
+        border-radius: var(--wobbly);
+        font-size: 0.95rem;
+        font-weight: 700;
+        text-align: center;
+      }
+
+      .status-present {
+        background-color: #25d366;
+        color: #ffffff;
+      }
+
+      .status-absent {
+        background-color: var(--marker-red);
+        color: #ffffff;
+      }
+
+      .status-leave {
+        background-color: #e6effa;
+        color: var(--ballpoint-blue);
+      }
+
+      .status-unknown {
+        background-color: var(--muted-paper);
+        color: var(--pencil);
+      }
+
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 1.25rem;
+        margin-top: 1rem;
+      }
+
+      .summary-item {
+        background-color: var(--postit-yellow);
+        padding: 1.1rem;
+        border: 2.5px solid var(--pencil);
+        border-radius: var(--wobbly-md);
+        box-shadow: 4px 4px 0px 0px var(--pencil);
+        text-align: center;
+        transform: rotate(-1deg);
+      }
+
+      .summary-item.present {
+        background-color: #ffffff;
+        transform: rotate(1deg);
+      }
+
+      .summary-item.absent {
+        background-color: #ffe2e2;
+        transform: rotate(-1.5deg);
+      }
+
+      .summary-item.leave {
+        background-color: #e6effa;
+        transform: rotate(0.8deg);
+      }
+
+      .summary-item h3 {
+        color: var(--pencil);
+        font-size: 1rem;
+        margin-bottom: 0.35rem;
+      }
+
+      .summary-item .value {
+        font-family: "Kalam", cursive, sans-serif;
+        font-size: 2.1rem;
+        font-weight: 700;
+        color: var(--pencil);
+      }
+
+      .footer {
+        text-align: center;
+        padding: 1.8rem;
+        color: var(--pencil);
+        border-top: 2px dashed var(--muted-paper);
+        margin-top: 2rem;
+      }
+    </style>
+    {% block extra_css %}{% endblock %}
+  </head>
+  <body>
+    <nav class="navbar">
+      <div class="navbar-content">
+        <h1>✏️ Attendance Sketchbook</h1>
+        <div class="nav-links">
+          <a href="{{ url_for('vizio_dashboard') }}">Live Camera</a>
+          <a href="{{ url_for('attendance_viewer') }}">View Attendance</a>
+          <a href="{{ url_for('admin_login') }}">Admin Panel</a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %} {% if
+      messages %} {% for category, message in messages %}
+      <div class="alert alert-{{ category }}">{{ message }}</div>
+      {% endfor %} {% endif %} {% endwith %} {% block content %}{% endblock %}
+    </div>
+
+    <div class="footer">
+      <p>
+        &copy; 2024 Classroom Attendance Management System. All rights reserved.
+      </p>
+    </div>
+
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

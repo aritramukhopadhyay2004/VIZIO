@@ -1,0 +1,46 @@
+<div class="card" style="background: #fff9c4; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; border-bottom: 2px dashed var(--pencil); padding-bottom: 0.9rem;">
+    <div>
+      <h2 style="margin: 0; border-bottom: none; padding-bottom: 0; font-size: 1.7rem;">
+        🛡️ VIZIO Admin Control Center
+      </h2>
+      <span style="font-size: 1rem; color: #5a564f;">Automated Attendance &amp; Real-Time AI Surveillance</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+      <span class="status-badge" style="background: #ffffff;">
+        Logged in as: <strong>{{ admin.username if admin else 'Admin' }}</strong>
+      </span>
+      <a href="{{ url_for('admin_logout') }}" class="btn btn-danger" style="padding: 0.35rem 0.9rem; font-size: 1rem;">
+        🔒 Logout
+      </a>
+    </div>
+  </div>
+
+  <!-- Structured Navigation Menu -->
+  <nav style="display: flex; gap: 0.6rem; flex-wrap: wrap;">
+    <a href="{{ url_for('admin_students') }}" class="btn {% if active_page == 'students' %}btn-success{% endif %}" style="padding: 0.4rem 0.9rem; font-size: 1rem;">
+      👤 1. Register / Remove Student
+    </a>
+    <a href="{{ url_for('admin_reports') }}" class="btn {% if active_page == 'reports' %}btn-success{% endif %}" style="padding: 0.4rem 0.9rem; font-size: 1rem;">
+      📊 2. View Reports
+    </a>
+    <a href="{{ url_for('bulk_import') }}" class="btn {% if active_page == 'import' %}btn-success{% endif %}" style="padding: 0.4rem 0.9rem; font-size: 1rem;">
+      📤 3. Bulk Import / Export
+    </a>
+    <a href="{{ url_for('admin_routine') }}" class="btn {% if active_page == 'routine' %}btn-success{% endif %}" style="padding: 0.4rem 0.9rem; font-size: 1rem;">
+      ⏰ 4. Routine &amp; Schedule
+    </a>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn {% if active_page == 'dashboard' %}btn-success{% endif %}" style="padding: 0.4rem 0.9rem; font-size: 1rem;">
+      ✏️ 5. Attendance Grid Edit
+    </a>
+    <a href="{{ url_for('admin_holidays') }}" class="btn {% if active_page == 'holidays' %}btn-success{% endif %}" style="padding: 0.4rem 0.9rem; font-size: 1rem;">
+      📅 6. Academic Holidays
+    </a>
+    <a href="{{ url_for('admin_hod_emails') }}" class="btn {% if active_page == 'hod_emails' %}btn-success{% endif %}" style="padding: 0.4rem 0.9rem; font-size: 1rem;">
+      📧 7. HOD Emails &amp; Reports
+    </a>
+    <a href="{{ url_for('admin_rag') }}" class="btn {% if active_page == 'rag' %}btn-success{% endif %}" style="padding: 0.4rem 0.9rem; font-size: 1rem;">
+      🤖 8. AI RAG &amp; OCR Hub
+    </a>
+  </nav>
+</div>

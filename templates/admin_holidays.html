@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}6. Academic Holidays - VIZIO Admin{% endblock %}
+
+{% block content %}
+{% set active_page = 'holidays' %}
+{% include "admin_nav.html" %}
+
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; border-bottom: 2.5px dashed var(--pencil); padding-bottom: 0.6rem; margin-bottom: 1.25rem;">
+    <h2 style="border-bottom: none; margin: 0; padding: 0;">📅 Academic Holiday List ({{ selected_year }})</h2>
+    <form method="GET" action="{{ url_for('admin_holidays') }}" style="display: flex; gap: 0.5rem; align-items: center;">
+      <label for="yearSelect">Year:</label>
+      <select id="yearSelect" name="year" onchange="this.form.submit()">
+        {% for y in range(2024, 2031) %}
+        <option value="{{ y }}" {% if y == selected_year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <form id="holidayForm" style="background: #fdfbf7; border: 2.5px dashed var(--pencil); border-radius: var(--wobbly-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+    <h3 style="margin-bottom: 0.9rem;">➕ Add / Update Holiday</h3>
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+      <div>
+        <label for="holDate" style="display: block; font-weight: 700; margin-bottom: 0.25rem;">Date *</label>
+        <input type="date" id="holDate" name="date" required value="{{ selected_year }}-01-01" />
+      </div>
+      <div style="flex: 1; min-width: 220px;">
+        <label for="holTitle" style="display: block; font-weight: 700; margin-bottom: 0.25rem;">Holiday Name *</label>
+        <input type="text" id="holTitle" name="title" placeholder="e.g. Republic Day / Christmas" required style="width: 100%;" />
+      </div>
+      <button type="submit" class="btn btn-success">💾 Save Holiday</button>
+    </div>
+  </form>
+
+  <div id="holAlert" class="alert alert-info" style="display: none;"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 160px;">Date</th>
+        <th>Holiday Name</th>
+        <th style="width: 140px; text-align: center;">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for h in holidays %}
+      <tr>
+        <td><strong>{{ h.date.strftime('%d %b %Y (%a)') }}</strong></td>
+        <td>{{ h.title }}</td>
+        <td style="text-align: center;">
+          <button class="btn btn-danger" style="padding: 0.25rem 0.75rem; font-size: 0.95rem;" onclick="deleteHoliday({{ h.id }})">🗑️ Delete</button>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="3" style="text-align: center; padding: 1.5rem; color: #5a564f;">
+          No holidays added for {{ selected_year }} yet. Use the form above to add holidays.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+document.getElementById('holidayForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const alertBox = document.getElementById('holAlert');
+  const formData = new FormData(this);
+  try {
+    const res = await fetch('{{ url_for("admin_holidays") }}', { method: 'POST', body: formData });
+    const data = await res.json();
+    alertBox.style.display = 'block';
+    alertBox.className = data.success ? 'alert alert-success' : 'alert alert-error';
+    alertBox.innerText = data.message;
+    if (data.success) setTimeout(() => location.reload(), 600);
+  } catch (err) {
+    alertBox.style.display = 'block';
+    alertBox.className = 'alert alert-error';
+    alertBox.innerText = 'Failed to save holiday.';
+  }
+});
+
+async function deleteHoliday(id) {
+  if (!confirm('Delete this holiday?')) return;
+  const res = await fetch(`/admin/holidays/delete/${id}`, { method: 'POST' });
+  const data = await res.json();
+  if (data.success) location.reload();
+  else alert(data.message);
+}
+</script>
+{% endblock %}

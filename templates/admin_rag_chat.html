@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Admin RAG Chat - VIZIO Admin{% endblock %}
+
+{% block extra_css %}
+<style>
+  .chat-shell {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 200px);
+    min-height: 520px;
+  }
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    background: #fdfbf7;
+    background-image: radial-gradient(var(--muted-paper) 1.2px, transparent 1.2px);
+    background-size: 20px 20px;
+    border: 2.5px solid var(--pencil);
+    border-radius: var(--wobbly-md);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .msg-row {
+    display: flex;
+    flex-direction: column;
+    max-width: 82%;
+  }
+  .msg-row.user {
+    align-self: flex-end;
+    align-items: flex-end;
+  }
+  .msg-row.bot {
+    align-self: flex-start;
+    align-items: flex-start;
+  }
+  .msg-bubble {
+    padding: 0.85rem 1.1rem;
+    border: 2.5px solid var(--pencil);
+    border-radius: var(--wobbly-md);
+    box-shadow: 4px 4px 0px 0px var(--pencil);
+    white-space: pre-wrap;
+    line-height: 1.45;
+  }
+  .msg-row.user .msg-bubble {
+    background: #fff9c4;
+  }
+  .msg-row.bot .msg-bubble {
+    background: #ffffff;
+  }
+  .msg-row.bot.blocked .msg-bubble {
+    background: #ffe2e2;
+    border-color: var(--marker-red);
+  }
+  .msg-sources {
+    font-size: 0.85rem;
+    color: #5a564f;
+    margin-top: 0.35rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card chat-shell">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; border-bottom: 2.5px dashed var(--pencil); padding-bottom: 0.75rem; margin-bottom: 1rem;">
+    <div>
+      <h2 style="border-bottom: none; margin: 0; padding: 0;">🤖 Admin RAG Assistant Chat</h2>
+      <span style="font-size: 0.95rem; color: #5a564f;">Grounded in uploaded Policies, Holidays, User Guides &amp; Routines • Prompt-Injection Protected</span>
+    </div>
+    <a href="{{ url_for('admin_rag') }}" class="btn btn-secondary">← Back to Admin Panel</a>
+  </div>
+
+  <div class="chat-messages" id="chatMessages">
+    <div class="msg-row bot">
+      <div class="msg-bubble">Hello {{ admin.username if admin else 'Admin' }}! Ask me anything from the uploaded Attendance Policies, Holiday Lists, User Guides, or Class Routines.</div>
+    </div>
+  </div>
+
+  <form id="chatForm" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+    <select id="chatCategory" style="min-width: 170px;">
+      <option value="all">All Categories</option>
+      <option value="policy">Attendance Policies</option>
+      <option value="holiday">Holiday Lists</option>
+      <option value="user_guide">User Guides</option>
+      <option value="routine">Class Routines</option>
+    </select>
+    <input type="text" id="chatInput" placeholder="Type your question..." required autocomplete="off" style="flex: 1; min-width: 220px;" />
+    <button type="submit" class="btn btn-primary">Send ✉️</button>
+  </form>
+</div>
+
+<script>
+const chatMessages = document.getElementById('chatMessages');
+const chatForm = document.getElementById('chatForm');
+const chatInput = document.getElementById('chatInput');
+
+function appendMsg(role, text, sources = [], blocked = false) {
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}${blocked ? ' blocked' : ''}`;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.innerText = text;
+  row.appendChild(bubble);
+
+  if (sources && sources.length > 0) {
+    const src = document.createElement('div');
+    src.className = 'msg-sources';
+    src.innerHTML = '<strong>Sources:</strong> ' + sources.map(s => `${s.title} (${s.category})`).join(' • ');
+    row.appendChild(src);
+  }
+
+  chatMessages.appendChild(row);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+chatForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const q = chatInput.value.trim();
+  const cat = document.getElementById('chatCategory').value;
+  if (!q) return;
+
+  appendMsg('user', q);
+  chatInput.value = '';
+
+  try {
+    const res = await fetch('/admin/rag/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: q, category: cat })
+    });
+    const data = await res.json();
+    appendMsg('bot', data.answer, data.sources || [], Boolean(data.blocked));
+  } catch (err) {
+    appendMsg('bot', 'Error contacting Admin RAG server.', [], true);
+  }
+});
+</script>
+{% endblock %}

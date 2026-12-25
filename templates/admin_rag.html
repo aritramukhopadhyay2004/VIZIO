@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+{% block title %}8. AI RAG & OCR Knowledge Hub - VIZIO Admin{% endblock %}
+
+{% block content %}
+{% set active_page = 'rag' %}
+{% include "admin_nav.html" %}
+
+<!-- Security Banner & Open RAG Chat Button -->
+<div class="card" style="background: #fff9c4; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+  <div>
+    <h2 style="border-bottom: none; margin: 0; padding: 0;">🤖 AI RAG &amp; OCR Knowledge Hub</h2>
+    <p style="margin: 0.3rem 0 0 0; color: #5a564f;">
+      🔒 Admin-only RBAC • Allowlisted files (≤10 MB) • Prompt-injection guard • Automatic secret/PII redaction
+    </p>
+  </div>
+  <a href="{{ url_for('admin_rag_chat') }}" class="btn btn-primary" style="font-size: 1.2rem; padding: 0.65rem 1.4rem;">
+    💬 Ask Admin RAG Chat →
+  </a>
+</div>
+
+<!-- 4 Individual Collapsible OCR / Document Upload Sections -->
+<div style="display: flex; flex-direction: column; gap: 1.25rem; margin-bottom: 2rem;">
+
+  <!-- 1. Routine Upload (OCR / CSV) -->
+  <div class="card" style="margin-bottom: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+      <h2 style="border-bottom: none; margin: 0; padding: 0;">📚 1. Routine Update (OCR / CSV)</h2>
+      <button type="button" class="btn btn-secondary" onclick="toggleSection('secRoutine', this)">📂 Expand</button>
+    </div>
+    <div id="secRoutine" style="display: none; margin-top: 1.25rem; border-top: 2px dashed var(--pencil); padding-top: 1.25rem;">
+      <form class="rag-upload-form" data-category="routine">
+        <input type="hidden" name="category" value="routine" />
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+          <div>
+            <label style="display: block; font-weight: 700;">School *</label>
+            <select id="ocrSchool" name="school" required style="width: 100%;" onchange="onOcrSchoolChange()">
+              <option value="">-- Select School --</option>
+              {% for sch_name in tnu_academics.keys() %}
+              <option value="{{ sch_name }}">{{ sch_name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label style="display: block; font-weight: 700;">Department *</label>
+            <select id="ocrDept" name="department" required style="width: 100%;" onchange="onOcrDeptChange()">
+              <option value="">-- Select Department --</option>
+            </select>
+          </div>
+          <div>
+            <label style="display: block; font-weight: 700;">Class / Program *</label>
+            <select id="ocrClass" name="class_name" required style="width: 100%;">
+              <option value="">-- Select Program --</option>
+            </select>
+          </div>
+          <div>
+            <label style="display: block; font-weight: 700;">Semester *</label>
+            <select name="semester" required style="width: 100%;">
+              <option value="1">Sem 1</option>
+              <option value="3" selected>Sem 3</option>
+              <option value="5">Sem 5</option>
+              <option value="7">Sem 7</option>
+              <option value="9">Sem 9</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-bottom: 1rem;">
+          <label style="display: block; font-weight: 700;">Upload Routine (CSV, XLSX, PNG, JPG) *</label>
+          <input type="file" name="file" accept=".csv,.xlsx,.xls,.png,.jpg,.jpeg,.webp" required style="width: 100%;" />
+        </div>
+        <button type="submit" class="btn btn-success">🚀 Extract &amp; Update Routine</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Holiday List Upload -->
+  <div class="card" style="margin-bottom: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+      <h2 style="border-bottom: none; margin: 0; padding: 0;">📅 2. Holiday List (OCR / CSV / PDF)</h2>
+      <button type="button" class="btn btn-secondary" onclick="toggleSection('secHoliday', this)">📂 Expand</button>
+    </div>
+    <div id="secHoliday" style="display: none; margin-top: 1.25rem; border-top: 2px dashed var(--pencil); padding-top: 1.25rem;">
+      <form class="rag-upload-form" data-category="holiday">
+        <input type="hidden" name="category" value="holiday" />
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+          <div>
+            <label style="display: block; font-weight: 700;">Document Title *</label>
+            <input type="text" name="title" placeholder="e.g. TNU 2026-27 Holiday List" required style="width: 100%;" />
+          </div>
+          <div>
+            <label style="display: block; font-weight: 700;">Upload Holiday List (PNG, JPG, CSV, XLSX, PDF) *</label>
+            <input type="file" name="file" accept=".png,.jpg,.jpeg,.webp,.csv,.xlsx,.xls,.pdf,.txt" required style="width: 100%;" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-success">📅 Extract &amp; Update Holidays</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Attendance Policies Upload -->
+  <div class="card" style="margin-bottom: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+      <h2 style="border-bottom: none; margin: 0; padding: 0;">📜 3. Attendance Policies</h2>
+      <button type="button" class="btn btn-secondary" onclick="toggleSection('secPolicy', this)">📂 Expand</button>
+    </div>
+    <div id="secPolicy" style="display: none; margin-top: 1.25rem; border-top: 2px dashed var(--pencil); padding-top: 1.25rem;">
+      <form class="rag-upload-form" data-category="policy">
+        <input type="hidden" name="category" value="policy" />
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+          <div>
+            <label style="display: block; font-weight: 700;">Policy Title *</label>
+            <input type="text" name="title" placeholder="e.g. Minimum 75% Attendance Policy" required style="width: 100%;" />
+          </div>
+          <div>
+            <label style="display: block; font-weight: 700;">Upload Policy (PDF, PNG, JPG, TXT, MD) *</label>
+            <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md" required style="width: 100%;" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">📜 OCR &amp; Index Policy</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 4. User Guide Upload -->
+  <div class="card" style="margin-bottom: 0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+      <h2 style="border-bottom: none; margin: 0; padding: 0;">📖 4. System User Guide</h2>
+      <button type="button" class="btn btn-secondary" onclick="toggleSection('secGuide', this)">📂 Expand</button>
+    </div>
+    <div id="secGuide" style="display: none; margin-top: 1.25rem; border-top: 2px dashed var(--pencil); padding-top: 1.25rem;">
+      <form class="rag-upload-form" data-category="user_guide">
+        <input type="hidden" name="category" value="user_guide" />
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+          <div>
+            <label style="display: block; font-weight: 700;">Guide Title *</label>
+            <input type="text" name="title" placeholder="e.g. VIZIO Operator Manual" required style="width: 100%;" />
+          </div>
+          <div>
+            <label style="display: block; font-weight: 700;">Upload User Guide (PDF, PNG, JPG, TXT, MD) *</label>
+            <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt,.md" required style="width: 100%;" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">📖 OCR &amp; Index User Guide</button>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<div id="uploadStatusAlert" class="alert alert-info" style="display: none;"></div>
+
+<!-- Indexed Documents Table -->
+<div class="card">
+  <h2>📂 Indexed Knowledge Base Documents</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Title</th>
+        <th>File</th>
+        <th>Scope</th>
+        <th>Uploaded By</th>
+        <th>Date</th>
+        <th style="text-align: center;">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in docs %}
+      <tr>
+        <td><span class="status-badge" style="background: #fff9c4;">{{ d.category }}</span></td>
+        <td><strong>{{ d.title }}</strong></td>
+        <td>{{ d.filename }}</td>
+        <td>{{ d.class_name or d.school or 'Global' }}</td>
+        <td>{{ d.uploaded_by or 'admin' }}</td>
+        <td>{{ d.created_at.strftime('%d %b %Y') if d.created_at else '' }}</td>
+        <td style="text-align: center;">
+          <button class="btn btn-danger" style="padding: 0.25rem 0.7rem; font-size: 0.9rem;" onclick="deleteDoc({{ d.id }})">🗑️ Delete</button>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="7" style="text-align: center; padding: 1.5rem; color: #5a564f;">
+          No documents indexed yet. Expand any section above to upload a Routine, Holiday List, Policy, or User Guide.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+const TNU_ACADEMICS_OCR = {{ tnu_academics | tojson }};
+
+function toggleSection(id, btn) {
+  const el = document.getElementById(id);
+  const open = el.style.display === 'none';
+  el.style.display = open ? 'block' : 'none';
+  btn.innerText = open ? '🔼 Collapse' : '📂 Expand';
+}
+
+function onOcrSchoolChange() {
+  const sch = document.getElementById('ocrSchool').value;
+  const deptSel = document.getElementById('ocrDept');
+  const clsSel = document.getElementById('ocrClass');
+  deptSel.innerHTML = '<option value="">-- Select Department --</option>';
+  clsSel.innerHTML = '<option value="">-- Select Program --</option>';
+  if (sch && TNU_ACADEMICS_OCR[sch]) {
+    Object.keys(TNU_ACADEMICS_OCR[sch].departments).forEach(d => {
+      const opt = document.createElement('option');
+      opt.value = d;
+      opt.textContent = d;
+      deptSel.appendChild(opt);
+    });
+  }
+}
+
+function onOcrDeptChange() {
+  const sch = document.getElementById('ocrSchool').value;
+  const dept = document.getElementById('ocrDept').value;
+  const clsSel = document.getElementById('ocrClass');
+  clsSel.innerHTML = '<option value="">-- Select Program --</option>';
+  if (sch && dept && TNU_ACADEMICS_OCR[sch] && TNU_ACADEMICS_OCR[sch].departments[dept]) {
+    TNU_ACADEMICS_OCR[sch].departments[dept].forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.name;
+      opt.textContent = p.name;
+      clsSel.appendChild(opt);
+    });
+  }
+}
+
+document.querySelectorAll('.rag-upload-form').forEach(form => {
+  form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const box = document.getElementById('uploadStatusAlert');
+    box.style.display = 'block';
+    box.className = 'alert alert-info';
+    box.innerText = '⏳ Running OCR / extraction and indexing into knowledge base...';
+    try {
+      const res = await fetch('/admin/rag/upload', { method: 'POST', body: new FormData(this) });
+      const data = await res.json();
+      box.className = data.success ? 'alert alert-success' : 'alert alert-error';
+      box.innerText = data.message;
+      if (data.success) setTimeout(() => location.reload(), 900);
+    } catch (err) {
+      box.className = 'alert alert-error';
+      box.innerText = 'Upload failed.';
+    }
+  });
+});
+
+async function deleteDoc(id) {
+  if (!confirm('Delete this document from the RAG knowledge base?')) return;
+  const res = await fetch(`/admin/rag/delete/${id}`, { method: 'POST' });
+  const data = await res.json();
+  if (data.success) location.reload();
+}
+</script>
+{% endblock %}

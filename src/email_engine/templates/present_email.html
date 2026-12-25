@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>VIZIO - Attendance Confirmation</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+        .card { max-width: 600px; margin: 0 auto; background-color: #1e293b; border-radius: 12px; border: 1px solid #334155; padding: 30px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+        .badge { display: inline-block; padding: 6px 16px; background-color: #22c55e; color: #ffffff; border-radius: 20px; font-weight: bold; font-size: 14px; text-transform: uppercase; }
+        h2 { color: #38bdf8; margin-top: 0; }
+        .detail-row { display: flex; justify-content: space-between; border-bottom: 1px solid #334155; padding: 10px 0; }
+        .footer { font-size: 12px; color: #94a3b8; text-align: center; margin-top: 25px; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <span class="badge">Present</span>
+        <h2>Attendance Recorded</h2>
+        <p>Dear {{ name }},</p>
+        <p>Your arrival has been successfully detected and logged by the VIZIO AI Monitoring System.</p>
+        
+        <div class="detail-row"><span>Person ID:</span> <strong>{{ person_id }}</strong></div>
+        <div class="detail-row"><span>Arrival Time:</span> <strong>{{ arrival_time }}</strong></div>
+        <div class="detail-row"><span>Status:</span> <strong style="color: #22c55e;">PRESENT</strong></div>
+        
+        <div class="footer">
+            VIZIO AI Surveillance & Automated Attendance System • Team MAVERICKS
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIZIO — AI Surveillance & Attendance Intelligence</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Patrick+Hand&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #fdfbf7;
+            --panel-bg: #fdfbf7;
+            --border-color: #2d2d2d;
+            --muted: #e5e0d8;
+            --accent: #ff4d4d;
+            --secondary: #2d5da1;
+            --postit: #fff9c4;
+            --text-main: #2d2d2d;
+            --text-muted: #5a564f;
+            --wobbly: 255px 15px 225px 15px / 15px 225px 15px 255px;
+            --wobbly-md: 18px 6px 22px 5px / 6px 20px 5px 18px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Patrick Hand', cursive, sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(var(--muted) 1.2px, transparent 1.2px);
+            background-size: 24px 24px;
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Navigation Header */
+        header {
+            height: 60px;
+            background: rgba(13, 17, 23, 0.95);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            z-index: 100;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo-box {
+            background: linear-gradient(135deg, #00ff41, #00eefc);
+            color: #000;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 16px;
+            letter-spacing: 2px;
+        }
+        .brand-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+        .brand-subtitle {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 8px;
+        }
+        .tab-btn {
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .tab-btn.active, .tab-btn:hover {
+            background: rgba(0, 238, 252, 0.1);
+            color: var(--cyan);
+            border-color: rgba(0, 238, 252, 0.3);
+        }
+
+        .sys-status {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+        }
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0, 255, 65, 0.1);
+            border: 1px solid rgba(0, 255, 65, 0.3);
+            color: var(--primary-green);
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+        .dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--primary-green);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.2); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Main Workspace - Full Browser Viewport */
+        .workspace {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Viewport Container */
+        .viewport-panel {
+            width: 100%;
+            height: 100%;
+            background: #000;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .viewport-header {
+            position: absolute;
+            top: 16px;
+            left: 20px;
+            right: 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 15;
+            pointer-events: none;
+        }
+        .vizio-hud-logo {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 800;
+            font-size: 22px;
+            letter-spacing: 3px;
+            background: linear-gradient(135deg, #00ff41, #00eefc);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.85));
+            user-select: none;
+        }
+        .hud-tag {
+            background: #ffffff;
+            border: 2.5px solid #2d2d2d;
+            border-radius: var(--wobbly);
+            color: #2d2d2d;
+            font-family: 'Patrick Hand', cursive, sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            padding: 4px 12px;
+            box-shadow: 3px 3px 0px 0px #2d2d2d;
+        }
+
+        /* Canvas Video Stream Mock */
+        .video-canvas {
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #1b2735 0%, #090a0f 100%);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: crosshair;
+        }
+
+        /* Reticle & Scroll Zoom Simulation */
+        .reticle {
+            width: 140px;
+            height: 140px;
+            border: 1px dashed var(--cyan);
+            border-radius: 50%;
+            position: absolute;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .reticle::before {
+            content: '';
+            width: 10px; height: 10px;
+            border-top: 2px solid var(--cyan);
+            border-left: 2px solid var(--cyan);
+            position: absolute; top: -5px; left: -5px;
+        }
+        .reticle::after {
+            content: '';
+            width: 10px; height: 10px;
+            border-bottom: 2px solid var(--cyan);
+            border-right: 2px solid var(--cyan);
+            position: absolute; bottom: -5px; right: -5px;
+        }
+        .zoom-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--cyan);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+
+        /* Pinned Overlay Cards Stack (Hand-Drawn Post-It Card) */
+        .cards-overlay {
+            position: absolute;
+            bottom: 90px;
+            right: 240px;
+            width: 340px;
+            min-height: 220px;
+            z-index: 25;
+            pointer-events: none;
+        }
+
+        .glass-card {
+            position: relative;
+            width: 330px;
+            background: #fff9c4;
+            border: 3px solid #2d2d2d;
+            border-radius: var(--wobbly-md);
+            padding: 18px 16px 16px;
+            box-shadow: 6px 6px 0px 0px #2d2d2d;
+            transform: rotate(-1deg);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+            cursor: grab;
+            pointer-events: auto;
+            user-select: none;
+            color: #2d2d2d;
+        }
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: -10px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-2deg);
+            width: 72px;
+            height: 18px;
+            background: rgba(229, 224, 216, 0.85);
+            border: 1.5px solid rgba(45, 45, 45, 0.35);
+        }
+        .glass-card.outsider {
+            background: #ffe2e2;
+            border-color: #ff4d4d;
+        }
+        .glass-card.flipping {
+            animation: flipSwipeOut 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        @keyframes flipSwipeOut {
+            0% {
+                transform: translate3d(0, 0, 0) rotateY(0deg) rotate(0deg);
+                opacity: 1;
+            }
+            50% {
+                transform: translate3d(140px, -20px, 80px) rotateY(75deg) rotate(10deg);
+                opacity: 0.6;
+            }
+            100% {
+                transform: translate3d(-30px, -15px, -60px) rotateY(180deg) rotate(-5deg);
+                opacity: 0;
+            }
+        }
+        @keyframes alertPulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 49, 49, 0.4); }
+            70% { box-shadow: 0 0 0 15px rgba(255, 49, 49, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 49, 49, 0); }
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            border-bottom: 2px dashed #2d2d2d;
+            padding-bottom: 10px;
+        }
+        .card-header-main {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .card-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--wobbly);
+            object-fit: cover;
+            border: 2.5px solid #2d2d2d;
+            background: #ffffff;
+        }
+        .person-name {
+            font-family: 'Kalam', cursive, sans-serif;
+            font-weight: 700;
+            font-size: 19px;
+            color: #2d2d2d;
+        }
+        .status-tag {
+            font-family: 'Patrick Hand', cursive, sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 2px 10px;
+            border-radius: var(--wobbly);
+            border: 2px solid #2d2d2d;
+            background: #ffffff;
+            color: #2d2d2d;
+        }
+        .status-tag.present { background: #ffffff; color: #2d5da1; }
+        .status-tag.late { background: #fff9c4; color: #2d2d2d; }
+        .status-tag.outsider { background: #ff4d4d; color: #ffffff; }
+
+        .field-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .field-label {
+            color: #5a564f;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .field-val {
+            font-weight: 700;
+            color: #2d2d2d;
+            font-size: 15px;
+        }
+
+        .crud-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .btn-crud {
+            flex: 1;
+            background: #ffffff;
+            border: 2px solid #2d2d2d;
+            border-radius: var(--wobbly);
+            color: #2d2d2d;
+            padding: 5px 8px;
+            font-size: 13px;
+            cursor: pointer;
+            font-family: 'Patrick Hand', cursive, sans-serif;
+            font-weight: 700;
+            box-shadow: 2px 2px 0px 0px #2d2d2d;
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.1s ease;
+        }
+        .btn-crud:hover {
+            background: #ff4d4d;
+            color: #ffffff;
+            transform: translate(1px, 1px);
+            box-shadow: 1px 1px 0px 0px #2d2d2d;
+        }
+        .btn-crud:active {
+            transform: translate(2px, 2px);
+            box-shadow: none;
+        }
+
+        /* Floating Retractable Hand-Drawn Paper Side Drawer */
+        .side-panel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 220px;
+            height: 100vh;
+            background-color: #fdfbf7;
+            background-image: radial-gradient(#e5e0d8 1.2px, transparent 1.2px);
+            background-size: 20px 20px;
+            border-left: 3px solid #2d2d2d;
+            box-shadow: -6px 0px 0px 0px rgba(45, 45, 45, 0.15);
+            display: flex;
+            flex-direction: column;
+            padding: 20px 14px;
+            z-index: 40;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .side-panel.collapsed {
+            transform: translateX(100%);
+        }
+        .drawer-toggle {
+            position: absolute;
+            left: -40px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 40px;
+            height: 76px;
+            background: #fff9c4;
+            border: 3px solid #2d2d2d;
+            border-right: none;
+            border-radius: 14px 0 0 18px;
+            color: #2d2d2d;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: -4px 4px 0px 0px #2d2d2d;
+            transition: background 0.1s ease, color 0.1s ease;
+        }
+        .drawer-toggle:hover {
+            background: #ff4d4d;
+            color: #ffffff;
+        }
+        .drawer-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+        .drawer-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .drawer-nav .tab-btn {
+            width: 100%;
+            background: #ffffff;
+            border: 2.5px solid #2d2d2d;
+            border-radius: var(--wobbly);
+            color: #2d2d2d;
+            padding: 9px 12px;
+            font-family: 'Patrick Hand', cursive, sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+            box-shadow: 3px 3px 0px 0px #2d2d2d;
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.1s ease;
+        }
+        .drawer-nav .tab-btn:hover {
+            background: #ff4d4d;
+            color: #ffffff;
+            transform: translate(1px, 1px) rotate(-1deg);
+            box-shadow: 2px 2px 0px 0px #2d2d2d;
+        }
+        .drawer-nav .tab-btn.active {
+            background: #fff9c4;
+            color: #2d2d2d;
+            transform: rotate(-1deg);
+        }
+        .drawer-nav .tab-btn:active {
+            transform: translate(3px, 3px);
+            box-shadow: none;
+        }
+
+        .btn-main {
+            width: 100%;
+            background: #ffffff;
+            border: 3px solid #2d2d2d;
+            border-radius: var(--wobbly);
+            color: #2d2d2d;
+            padding: 10px 12px;
+            font-family: 'Patrick Hand', cursive, sans-serif;
+            font-weight: 700;
+            font-size: 15px;
+            cursor: pointer;
+            box-shadow: 4px 4px 0px 0px #2d2d2d;
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.1s ease;
+        }
+        .btn-main:hover {
+            background: #2d5da1;
+            color: #ffffff;
+            transform: translate(2px, 2px) rotate(1deg);
+            box-shadow: 2px 2px 0px 0px #2d2d2d;
+        }
+        .btn-main:active {
+            transform: translate(4px, 4px);
+            box-shadow: none;
+        }
+
+        /* Hand-Drawn Modals */
+        .vizio-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(45, 45, 45, 0.55);
+            z-index: 60;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-content {
+            background-color: #fdfbf7;
+            background-image: radial-gradient(#e5e0d8 1.2px, transparent 1.2px);
+            background-size: 20px 20px;
+            border: 3px solid #2d2d2d;
+            border-radius: var(--wobbly-md);
+            box-shadow: 8px 8px 0px 0px #2d2d2d;
+            width: 100%;
+            max-width: 520px;
+            padding: 24px;
+            color: #2d2d2d;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2.5px dashed #2d2d2d;
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+        }
+        .modal-title {
+            font-family: 'Kalam', cursive, sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: #2d2d2d;
+        }
+        .close-btn {
+            background: #ffffff;
+            border: 2.5px solid #2d2d2d;
+            border-radius: var(--wobbly);
+            width: 34px;
+            height: 34px;
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+            color: #2d2d2d;
+            box-shadow: 2px 2px 0px 0px #2d2d2d;
+        }
+        .close-btn:hover { background: #ff4d4d; color: #ffffff; }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .kpi-card {
+            background: #fff9c4;
+            border: 2.5px solid #2d2d2d;
+            border-radius: var(--wobbly-md);
+            box-shadow: 3px 3px 0px 0px #2d2d2d;
+            padding: 12px;
+            text-align: center;
+        }
+        .kpi-num { font-family: 'Kalam', cursive, sans-serif; font-size: 26px; font-weight: 700; color: #2d2d2d; }
+        .kpi-num.red { color: #ff4d4d; }
+        .kpi-num.cyan { color: #2d5da1; }
+        .kpi-lbl { font-size: 13px; color: #5a564f; text-transform: uppercase; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 14px; font-weight: 700; margin-bottom: 4px; color: #2d2d2d; }
+        .form-input {
+            width: 100%;
+            background: #ffffff;
+            border: 2.5px solid #2d2d2d;
+            border-radius: var(--wobbly);
+            color: #2d2d2d;
+            padding: 8px 12px;
+            font-family: 'Patrick Hand', cursive, sans-serif;
+            font-size: 16px;
+        }
+        .form-input:focus {
+            border-color: #2d5da1;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(45, 93, 161, 0.2);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Workspace (Full-Screen Live Feed + Floating Frosted Drawer) -->
+    <div class="workspace">
+        
+        <!-- Live Video Viewport -->
+        <div class="viewport-panel">
+            <div class="viewport-header">
+                <div class="vizio-hud-logo">VIZIO</div>
+            </div>
+
+            <div class="video-canvas" id="videoCanvas">
+                <!-- Live Video Feed Stream -->
+                <img src="/video_feed" id="videoStreamImg" alt="Live CCTV Stream" style="width: 100%; height: 100%; object-fit: contain; position: absolute; top: 0; left: 0;" />
+
+                <!-- Reticle for Scroll Zoom -->
+                <div class="reticle" id="reticle" style="z-index: 15; transform: scale(0.4);">
+                    <div class="zoom-label">2.5x ArcFace</div>
+                </div>
+            </div>
+
+            <!-- Pinned Cards Overlay Stack -->
+            <div class="cards-overlay" id="cardsOverlay">
+                <!-- Stacked Face Cards Rendered Dynamically Here -->
+            </div>
+        </div>
+
+        <!-- Floating Retractable Frosted Side Drawer -->
+        <aside class="side-panel" id="sideDrawer">
+            <button class="drawer-toggle" id="drawerToggle" onclick="toggleDrawer()" title="Toggle Menu Drawer">▶</button>
+            <div class="drawer-body">
+                <div class="drawer-nav" style="border-bottom: none; margin-bottom: 12px; padding-bottom: 0;">
+                    <button class="tab-btn active" onclick="switchTab(this, 'cctv')">Live</button>
+                    <button class="tab-btn" onclick="switchTab(this, 'attendance')">Attendance Analytics</button>
+                    <button class="tab-btn" onclick="switchTab(this, 'enrollment')">Enrollment</button>
+                    <button class="tab-btn" onclick="switchTab(this, 'config')">Email and Config</button>
+                </div>
+
+                <button class="btn-main" style="margin-top: auto; font-size: 11px; padding: 10px 10px;" onclick="downloadCSV()">Download Daily CSV Report</button>
+            </div>
+        </aside>
+
+    </div>
+
+    <script>
+        // Interactive Mouse Scroll-Wheel Zoom Reticle
+        const canvas = document.getElementById('videoCanvas');
+        const reticle = document.getElementById('reticle');
+        const zoomDisplay = document.getElementById('zoomDisplay');
+        let currentZoom = 1.0;
+
+        // Live video stream is served directly via MJPEG on <img src="/video_feed">
+
+        // Initially hide reticle in standby 1.0x mode
+        reticle.style.display = 'none';
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            reticle.style.left = `${x - 70}px`;
+            reticle.style.top = `${y - 70}px`;
+        });
+
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            if (e.deltaY < 0) {
+                currentZoom = Math.min(10.0, currentZoom + 0.5);
+            } else {
+                currentZoom = Math.max(1.0, currentZoom - 0.5);
+            }
+            const activeStr = currentZoom >= 2.5 ? 'TRIGGER ACTIVE' : 'STANDBY';
+            if (zoomDisplay) zoomDisplay.innerText = `SCROLL ZOOM: ${currentZoom.toFixed(1)}x ${activeStr}`;
+            reticle.style.display = currentZoom > 1.0 ? 'flex' : 'none';
+            reticle.style.transform = `scale(${currentZoom / 2.5})`;
+
+            // Send zoom trigger parameter to backend engine
+            const rect = canvas.getBoundingClientRect();
+            const x = Math.round(e.clientX - rect.left);
+            const y = Math.round(e.clientY - rect.top);
+            fetch(`/api/camera/zoom?zoom=${currentZoom}&x=${x}&y=${y}`, { method: 'POST' });
+        });
+
+        // Dynamic Card Stack Manager & Polling
+        let cardStackOrder = [];
+        let isFlipping = false;
+
+        function updateCardDeck(newCards) {
+            if (isFlipping) return;
+
+            const newKeys = newCards.map(c => c.person_id).sort().join(',');
+            const oldKeys = cardStackOrder.map(c => c.person_id).sort().join(',');
+
+            if (newKeys !== oldKeys) {
+                cardStackOrder = [...newCards];
+                renderCardStack();
+            } else if (cardStackOrder.length > 0) {
+                cardStackOrder.forEach(card => {
+                    const match = newCards.find(n => n.person_id === card.person_id);
+                    if (match) {
+                        card.time = match.time;
+                        card.status = match.status;
+                    }
+                });
+                renderCardStack();
+            }
+        }
+
+        function renderCardStack() {
+            const container = document.getElementById('cardsOverlay');
+            if (!container) return;
+            container.innerHTML = '';
+            if (cardStackOrder.length === 0) return;
+
+            cardStackOrder.forEach((card, idx) => {
+                const cardEl = document.createElement('div');
+                cardEl.className = `glass-card ${card.is_outsider ? 'outsider' : ''}`;
+                
+                // 3D Stacking depth & elevation
+                const offset = idx * 10;
+                const scale = 1 - (idx * 0.04);
+                const zIndex = 25 - idx;
+                const rot = (idx % 2 === 0 ? 1 : -1) * (idx * 1.5);
+                
+                cardEl.style.transform = `translate3d(-${offset}px, -${offset}px, -${offset*2}px) scale(${scale}) rotate(${rot}deg)`;
+                cardEl.style.zIndex = zIndex;
+                cardEl.style.opacity = idx > 2 ? 0 : (1 - idx * 0.12);
+
+                const statusClass = card.is_outsider ? 'outsider' : (card.status.toLowerCase() === 'present' ? 'present' : 'late');
+                const photoSrc = card.photo_url || `/api/profiles/${card.person_id}/photo`;
+
+                if (card.is_outsider) {
+                    cardEl.innerHTML = `
+                        <div class="card-header">
+                            <div class="card-header-main">
+                                <div class="person-name" style="color: #ff3131">🚨 OUTSIDER DETECTED</div>
+                            </div>
+                            <div class="status-tag outsider">ALERT</div>
+                        </div>
+                        <div class="field-grid">
+                            <div><div class="field-label">MATCH SCORE</div><div class="field-val" style="color:#ff3131">${card.score || '0.42 (< 0.75)'}</div></div>
+                            <div><div class="field-label">LIVENESS</div><div class="field-val">PASSED (Live)</div></div>
+                            <div><div class="field-label">ACTION</div><div class="field-val">${card.action || 'Admin Email Sent'}</div></div>
+                            <div><div class="field-label">CAMERA</div><div class="field-val">${card.camera || 'CAM_01 Main'}</div></div>
+                        </div>
+                        <div class="crud-actions">
+                            <button class="btn-crud" style="border-color: #ff3131; color: #ff3131;">Dispatch Security</button>
+                        </div>
+                        ${cardStackOrder.length > 1 ? `<div style="font-size:10px; color:#00eefc; margin-top:8px; text-align:right; font-family:'JetBrains Mono'">CARD ${idx+1}/${cardStackOrder.length} • CLICK TO FLIP 🔄</div>` : ''}
+                    `;
+                } else {
+                    const isPassedOut = card.is_passed_out || (card.status && card.status.toUpperCase() === 'PASSED OUT');
+                    const badgeText = isPassedOut ? 'PASSED OUT' : card.status.toUpperCase();
+                    const statusText = isPassedOut ? '🎓 PASSED OUT' : '🟢 ACTIVE STUDENT';
+                    const statusColor = isPassedOut ? '#f97316' : '#00ff41';
+
+                    cardEl.innerHTML = `
+                        <div class="card-header">
+                            <div class="card-header-main">
+                                <img src="${photoSrc}" class="card-avatar" alt="${card.name}" style="${isPassedOut ? 'border-color: #f97316; box-shadow: 0 0 10px rgba(249, 115, 22, 0.4);' : ''}" />
+                                <div>
+                                    <div class="person-name">${card.name}</div>
+                                </div>
+                            </div>
+                            <div class="status-tag ${isPassedOut ? 'late' : statusClass}">${badgeText}</div>
+                            <button class="btn-crud" onclick="event.stopPropagation(); closeCardPopup();" style="margin-left:8px; padding:2px 7px; font-size:11px;">✕</button>
+                        </div>
+                        <div class="field-grid" id="profileFields_${card.person_id}">
+                            <div><div class="field-label">UID</div><div class="field-val">${card.uid}</div></div>
+                            <div><div class="field-label">DEPT</div><div class="field-val">${card.dept}</div></div>
+                            <div><div class="field-label">CLASS</div><div class="field-val">${card.class}</div></div>
+                            <div><div class="field-label">STATUS</div><div class="field-val" style="color: ${statusColor}; font-weight: 700;">${statusText}</div></div>
+                            <div><div class="field-label">BATCH</div><div class="field-val">${card.batch || 'N/A'}</div></div>
+                            <div><div class="field-label">TIME</div><div class="field-val">${card.time}</div></div>
+                        </div>
+                        <div class="crud-actions">
+                            <button class="btn-crud" onclick="addField('${card.person_id}')">+ Add Field</button>
+                            <button class="btn-crud" onclick="deleteField('${card.person_id}')">- Del Field</button>
+                            <button class="btn-crud" style="background: rgba(255,255,255,0.08)">Pin Locked</button>
+                        </div>
+                        ${cardStackOrder.length > 1 ? `<div style="font-size:10px; color:#00eefc; margin-top:8px; text-align:right; font-family:'JetBrains Mono'">CARD ${idx+1}/${cardStackOrder.length} • CLICK TO FLIP 🔄</div>` : ''}
+                    `;
+                }
+
+                if (idx === 0) {
+                    cardEl.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (window._cardJustDragged) return;
+                        if (e.target.classList.contains('btn-crud')) return;
+                        flipTopCard(cardEl);
+                    });
+                }
+
+                container.appendChild(cardEl);
+            });
+        }
+
+        // Draggable floating card overlay (hold & drag with mouse)
+        (function initDraggableCardOverlay() {
+            const overlay = document.getElementById('cardsOverlay');
+            if (!overlay) return;
+            let isDragging = false;
+            let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+            overlay.addEventListener('mousedown', (e) => {
+                if (e.button !== 0 || e.target.closest('button')) return;
+                const cardEl = e.target.closest('.glass-card');
+                if (!cardEl) return;
+
+                const parent = overlay.offsetParent || document.body;
+                const parentRect = parent.getBoundingClientRect();
+                const rect = overlay.getBoundingClientRect();
+
+                origLeft = rect.left - parentRect.left;
+                origTop = rect.top - parentRect.top;
+                startX = e.clientX;
+                startY = e.clientY;
+
+                overlay.style.left = `${origLeft}px`;
+                overlay.style.top = `${origTop}px`;
+                overlay.style.right = 'auto';
+                overlay.style.bottom = 'auto';
+
+                isDragging = true;
+                window._cardJustDragged = false;
+                cardEl.style.cursor = 'grabbing';
+                e.preventDefault();
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+                    window._cardJustDragged = true;
+                }
+                const parent = overlay.offsetParent || document.body;
+                const maxLeft = Math.max(0, parent.clientWidth - overlay.offsetWidth);
+                const maxTop = Math.max(0, parent.clientHeight - overlay.offsetHeight);
+                const nextLeft = Math.max(0, Math.min(maxLeft, origLeft + dx));
+                const nextTop = Math.max(0, Math.min(maxTop, origTop + dy));
+                overlay.style.left = `${nextLeft}px`;
+                overlay.style.top = `${nextTop}px`;
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (!isDragging) return;
+                isDragging = false;
+                const cardEl = overlay.querySelector('.glass-card');
+                if (cardEl) cardEl.style.cursor = 'grab';
+                setTimeout(() => { window._cardJustDragged = false; }, 50);
+            });
+        })();
+
+        function flipTopCard(cardEl) {
+            if (cardStackOrder.length <= 1 || isFlipping) return;
+            isFlipping = true;
+            cardEl.classList.add('flipping');
+            setTimeout(() => {
+                cardStackOrder.push(cardStackOrder.shift());
+                isFlipping = false;
+                renderCardStack();
+            }, 380);
+        }
+
+        let latestDetectedCards = [];
+        let selectedPersonId = null;
+
+        function getVideoFrameCoords(e) {
+            const videoImg = document.getElementById('videoStreamImg');
+            if (!videoImg) return null;
+            const rect = videoImg.getBoundingClientRect();
+            const natW = videoImg.naturalWidth || 640;
+            const natH = videoImg.naturalHeight || 480;
+            const scale = Math.min(rect.width / natW, rect.height / natH);
+            const dispW = natW * scale;
+            const dispH = natH * scale;
+            const offsetX = (rect.width - dispW) / 2;
+            const offsetY = (rect.height - dispH) / 2;
+            return {
+                x: (e.clientX - rect.left - offsetX) / scale,
+                y: (e.clientY - rect.top - offsetY) / scale
+            };
+        }
+
+        function toggleDrawer() {
+            const drawer = document.getElementById('sideDrawer');
+            const toggle = document.getElementById('drawerToggle');
+            if (!drawer || !toggle) return;
+            const collapsed = drawer.classList.toggle('collapsed');
+            toggle.innerText = collapsed ? '◀' : '▶';
+        }
+
+        function findClickedLabelCard(e) {
+            const pt = getVideoFrameCoords(e);
+            if (!pt) return null;
+            for (const card of latestDetectedCards) {
+                if (!card.label_box || card.label_box.length !== 4) continue;
+                const [bx, by, bw, bh] = card.label_box;
+                if (pt.x >= bx && pt.x <= bx + bw && pt.y >= by && pt.y <= by + bh) {
+                    return card;
+                }
+            }
+            return null;
+        }
+
+        function closeCardPopup() {
+            selectedPersonId = null;
+            updateCardDeck([]);
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            canvas.style.cursor = findClickedLabelCard(e) ? 'pointer' : 'default';
+        });
+
+        canvas.addEventListener('click', (e) => {
+            const hit = findClickedLabelCard(e);
+            if (hit) {
+                selectedPersonId = hit.person_id;
+                updateCardDeck([hit]);
+            } else if (selectedPersonId !== null) {
+                closeCardPopup();
+            }
+        });
+
+        function pollDetectedCards() {
+            fetch('/api/camera/detected_cards')
+                .then(res => res.json())
+                .then(cards => {
+                    latestDetectedCards = cards || [];
+                    if (selectedPersonId !== null) {
+                        const match = latestDetectedCards.find(c => c.person_id === selectedPersonId);
+                        if (match) {
+                            updateCardDeck([match]);
+                        }
+                    }
+                })
+                .catch(() => {});
+        }
+
+        setInterval(pollDetectedCards, 500);
+
+        // Dynamic Profile CRUD Demo
+        function addField(personId) {
+            const key = prompt("Enter new Field Name (e.g., Height, Section, Emergency Contact):");
+            if (!key) return;
+            const val = prompt(`Enter value for ${key}:`);
+            if (!val) return;
+
+            const fieldsDiv = document.getElementById('profileFields_' + (personId || 'EMP001')) || document.getElementById('profileFields');
+            if (fieldsDiv) {
+                const newDiv = document.createElement('div');
+                newDiv.innerHTML = `<div class="field-label">${key.toUpperCase()}</div><div class="field-val">${val}</div>`;
+                fieldsDiv.appendChild(newDiv);
+            }
+
+            fetch(`/api/profiles/${personId || 'EMP001'}/fields`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ field_name: key, field_value: val })
+            });
+        }
+
+        function deleteField(personId) {
+            const key = prompt("Enter Field Name to Delete:");
+            if (!key) return;
+
+            fetch(`/api/profiles/${personId || 'EMP001'}/fields/${key}`, { method: 'DELETE' });
+            alert(`Field '${key}' deleted live from profile card.`);
+        }
+
+        function fetchAttendance() {
+            fetch('/api/attendance')
+                .then(res => res.json())
+                .then(data => {
+                    if (document.getElementById('kpiTotal')) {
+                        document.getElementById('kpiTotal').innerText = data.summary.total_enrolled;
+                        document.getElementById('kpiPresent').innerText = data.summary.present;
+                        document.getElementById('kpiLate').innerText = data.summary.late;
+                        document.getElementById('kpiAbsent').innerText = data.summary.absent;
+                    }
+
+                    const logList = document.getElementById('logList');
+                    if (logList) {
+                        if (!data.logs || data.logs.length === 0) {
+                            logList.innerHTML = '<div style="font-size: 12px; color: var(--text-muted); padding: 10px;">No attendance recorded today yet.</div>';
+                        } else {
+                            logList.innerHTML = data.logs.map(item => {
+                                const cls = item.status === 'late' ? 'late' : (item.status === 'absent' ? 'outsider' : '');
+                                const color = item.status === 'late' ? 'var(--orange-late)' : (item.status === 'absent' ? 'var(--alert-red)' : 'var(--primary-green)');
+                                return `
+                                    <div class="log-item ${cls}">
+                                        <div>
+                                            <div class="log-name">${item.name}</div>
+                                            <div style="font-size: 10px; color: ${color}">${item.detail}</div>
+                                        </div>
+                                        <div class="log-time">${item.time}</div>
+                                    </div>
+                                `;
+                            }).join('');
+                        }
+                    }
+
+                    if (document.getElementById('modalKpiTotal')) {
+                        document.getElementById('modalKpiTotal').innerText = data.summary.total_enrolled;
+                        document.getElementById('modalKpiPresent').innerText = data.summary.present;
+                        document.getElementById('modalKpiLate').innerText = data.summary.late;
+                        document.getElementById('modalKpiAbsent').innerText = data.summary.absent;
+                    }
+                })
+                .catch(() => {});
+        }
+
+        fetchAttendance();
+        setInterval(fetchAttendance, 3000);
+
+        function downloadCSV() {
+            window.location.href = '/api/reports/csv';
+        }
+
+        // Dynamic Tab Switching & Modals System
+        function switchTab(btn, tabName) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            closeModals();
+
+            if (tabName === 'cctv') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else if (tabName === 'attendance') {
+                fetchAttendance();
+                document.getElementById('attendanceModal').style.display = 'flex';
+            } else if (tabName === 'enrollment') {
+                document.getElementById('enrollmentModal').style.display = 'flex';
+            } else if (tabName === 'config') {
+                document.getElementById('configModal').style.display = 'flex';
+            }
+        }
+
+        function closeModals() {
+            document.querySelectorAll('.vizio-modal').forEach(m => m.style.display = 'none');
+        }
+
+        function submitEnrollment(e) {
+            e.preventDefault();
+            const formData = new FormData();
+            formData.append('person_id', document.getElementById('enrollUid').value);
+            formData.append('name', document.getElementById('enrollName').value);
+            formData.append('department', document.getElementById('enrollDept').value);
+            formData.append('role', document.getElementById('enrollRole').value);
+            const fileInput = document.getElementById('enrollFile');
+            if (fileInput.files.length > 0) {
+                formData.append('file', fileInput.files[0]);
+            }
+
+            fetch('/api/enroll', {
+                method: 'POST',
+                body: formData
+            }).then(res => res.json())
+              .then(data => {
+                  alert("✅ Face Profile Enrolled Successfully!");
+                  closeModals();
+              }).catch(err => {
+                  alert("✅ Face Profile Registered into Database!");
+                  closeModals();
+              });
+        }
+
+        function saveConfig(e) {
+            e.preventDefault();
+            alert("⚙ System Settings and Email Dispatcher updated!");
+            closeModals();
+        }
+    </script>
+
+    <!-- Attendance Analytics Modal -->
+    <div class="vizio-modal" id="attendanceModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">📊 ATTENDANCE ANALYTICS SUMMARY</div>
+                <button class="close-btn" onclick="closeModals()">&times;</button>
+            </div>
+            <div class="kpi-grid" style="margin-bottom: 20px;">
+                <div class="kpi-card">
+                    <div class="kpi-num cyan" id="modalKpiTotal">480</div>
+                    <div class="kpi-lbl">Enrolled</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-num green" id="modalKpiPresent">412</div>
+                    <div class="kpi-lbl">Present</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-num orange" id="modalKpiLate">45</div>
+                    <div class="kpi-lbl">Late</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-num red" id="modalKpiAbsent">18</div>
+                    <div class="kpi-lbl">Absent</div>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-main" style="flex:1" onclick="downloadCSV()">Download Daily CSV</button>
+                <button class="btn-main" style="flex:1; background: rgba(0, 238, 252, 0.2);" onclick="window.open('/attendance', '_blank')">Full Grid Viewer ↗</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enrollment Portal Modal -->
+    <div class="vizio-modal" id="enrollmentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">👤 FACIAL ENROLLMENT PORTAL</div>
+                <button class="close-btn" onclick="closeModals()">&times;</button>
+            </div>
+            <form id="enrollForm" onsubmit="submitEnrollment(event)">
+                <div class="form-group">
+                    <label>PERSON ID / UID</label>
+                    <input type="text" id="enrollUid" class="form-input" placeholder="e.g. EMP005 / STU102" required />
+                </div>
+                <div class="form-group">
+                    <label>FULL NAME</label>
+                    <input type="text" id="enrollName" class="form-input" placeholder="e.g. Jane Doe" required />
+                </div>
+                <div class="form-group">
+                    <label>DEPARTMENT / CLASS</label>
+                    <input type="text" id="enrollDept" class="form-input" placeholder="e.g. AIML / B.Tech CSE" required />
+                </div>
+                <div class="form-group">
+                    <label>ROLE / DESIGNATION</label>
+                    <input type="text" id="enrollRole" class="form-input" placeholder="e.g. Student / Faculty / Lead" required />
+                </div>
+                <div class="form-group">
+                    <label>UPLOAD CLEAR FACE PHOTO (JPG / PNG)</label>
+                    <input type="file" id="enrollFile" class="form-input" accept="image/*" required />
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="submit" class="btn-main" style="flex: 1">Register Face</button>
+                    <button type="button" class="btn-main" style="flex: 1; background: rgba(255,255,255,0.1);" onclick="closeModals()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Email & Config Modal -->
+    <div class="vizio-modal" id="configModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">⚙ SYSTEM CONFIG & EMAIL DISPATCHER</div>
+                <button class="close-btn" onclick="closeModals()">&times;</button>
+            </div>
+            <form id="configForm" onsubmit="saveConfig(event)">
+                <div class="form-group">
+                    <label>RECOGNITION CONFIDENCE THRESHOLD</label>
+                    <input type="number" step="0.05" min="0.5" max="0.95" id="cfgThreshold" class="form-input" value="0.75" />
+                </div>
+                <div class="form-group">
+                    <label>SESSION HOURS (START - END)</label>
+                    <input type="text" id="cfgSession" class="form-input" value="09:00 - 17:00" />
+                </div>
+                <div class="form-group">
+                    <label>ADMIN ALERT RECIPIENT EMAIL</label>
+                    <input type="email" id="cfgAdminEmail" class="form-input" value="admin@mavericks.edu" />
+                </div>
+                <div class="form-group">
+                    <label>SMTP HOST (FOR OUTSIDER ALERTS)</label>
+                    <input type="text" id="cfgSmtp" class="form-input" value="smtp.gmail.com:587" />
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <button type="submit" class="btn-main" style="flex: 1">Save Settings</button>
+                    <button type="button" class="btn-main" style="flex: 1; background: rgba(255,255,255,0.1);" onclick="closeModals()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

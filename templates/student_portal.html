@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} - Academic Attendance Calendar{% endblock %}
+
+{% block extra_css %}
+<style>
+  .portal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    border-bottom: 2.5px dashed var(--pencil);
+    padding-bottom: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .cal-year-banner {
+    display: inline-block;
+    font-family: 'Kalam', cursive;
+    font-size: 2.4rem;
+    font-weight: 700;
+    background: #fff9c4;
+    border: 3px solid var(--pencil);
+    border-radius: var(--wobbly);
+    padding: 0.15rem 1.8rem;
+    box-shadow: 5px 5px 0px 0px var(--pencil);
+    transform: rotate(-1.5deg);
+    margin: 0 auto 1.5rem;
+  }
+  .calendar-grid-12 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+    margin-bottom: 2rem;
+  }
+  @media (max-width: 1024px) {
+    .calendar-grid-12 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .calendar-grid-12 { grid-template-columns: 1fr; }
+  }
+  .month-card {
+    background: #ffffff;
+    border: 2.5px solid var(--pencil);
+    border-radius: var(--wobbly-md);
+    box-shadow: 4px 4px 0px 0px var(--pencil);
+    padding: 0.75rem;
+    transition: transform 0.1s ease;
+  }
+  .month-card:hover {
+    transform: rotate(-0.5deg);
+  }
+  .month-title {
+    font-family: 'Kalam', cursive;
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-align: center;
+    background: #fff9c4;
+    border: 2px solid var(--pencil);
+    border-radius: var(--wobbly);
+    padding: 0.2rem 0.6rem;
+    margin-bottom: 0.6rem;
+  }
+  .month-card:nth-child(3n+2) .month-title { background: #e6effa; }
+  .month-card:nth-child(3n) .month-title { background: #ffe2e2; }
+
+  .month-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 0;
+  }
+  .month-table th {
+    font-family: 'Patrick Hand', cursive;
+    font-size: 0.82rem;
+    text-align: center;
+    padding: 0.2rem 0.1rem;
+    border-bottom: 2px dashed var(--pencil);
+    background: transparent;
+  }
+  .month-table th.sun-col { color: var(--marker-red); }
+  .month-table td {
+    text-align: center;
+    padding: 0.22rem 0.1rem;
+    border-bottom: none;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .day-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--wobbly);
+    border: 1.5px solid transparent;
+  }
+  .day-pill.sun { color: var(--marker-red); }
+  .day-pill.present {
+    background: #b9f6ca;
+    color: #14532d;
+    border: 2px solid var(--pencil);
+  }
+  .day-pill.absent {
+    background: #ff4d4d;
+    color: #ffffff;
+    border: 2px solid var(--pencil);
+  }
+  .day-pill.holiday {
+    background: #fff9c4;
+    color: var(--ballpoint-blue);
+    border: 2px dashed var(--ballpoint-blue);
+  }
+  .day-pill.today-ring {
+    box-shadow: 0 0 0 2px var(--ballpoint-blue);
+  }
+
+  .holiday-section {
+    background: #fff9c4;
+    border: 3px solid var(--pencil);
+    border-radius: var(--wobbly-md);
+    box-shadow: 6px 6px 0px 0px var(--pencil);
+    padding: 1.5rem;
+    position: relative;
+  }
+  .holiday-cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .holiday-month-box {
+    background: #ffffff;
+    border: 2px solid var(--pencil);
+    border-radius: var(--wobbly-md);
+    padding: 0.75rem 1rem;
+  }
+  .holiday-month-box h4 {
+    color: var(--marker-red);
+    border-bottom: 1.5px dashed var(--pencil);
+    padding-bottom: 0.2rem;
+    margin-bottom: 0.4rem;
+  }
+  .holiday-month-box ul {
+    list-style: none;
+    font-size: 0.98rem;
+  }
+  .holiday-month-box li {
+    margin-bottom: 0.2rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="portal-header">
+    <div>
+      <h2 style="border-bottom: none; margin: 0; padding: 0;">🎓 {{ student.name }}</h2>
+      <div style="font-size: 1.05rem; color: #5a564f;">
+        UID: <strong>{{ student.uid }}</strong> • {{ student.class_name or 'B.Tech' }} ({{ student.department or 'CSE' }})
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+      <form method="GET" action="{{ url_for('student_portal') }}" style="display: flex; gap: 0.5rem; align-items: center;">
+        <label for="yearSel" style="font-weight: 700;">Academic Year:</label>
+        <select id="yearSel" name="year" onchange="this.form.submit()">
+          {% for y in range(2024, 2031) %}
+          <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </form>
+      <a href="{{ url_for('student_logout') }}" class="btn btn-danger" style="padding: 0.4rem 1rem;">🚪 Logout</a>
+    </div>
+  </div>
+
+  <!-- Attendance Percentage & Summary Sticky Notes -->
+  <div class="summary" style="margin-bottom: 2rem;">
+    <div class="summary-item" style="background: #fff9c4;">
+      <h3>Attendance Percentage</h3>
+      <div class="value" style="color: var(--ballpoint-blue);">{{ attendance_pct }}%</div>
+    </div>
+    <div class="summary-item present">
+      <h3>Present Days</h3>
+      <div class="value" style="color: #14532d;">{{ present_days }}</div>
+    </div>
+    <div class="summary-item absent">
+      <h3>Absent Days</h3>
+      <div class="value" style="color: var(--marker-red);">{{ absent_days }}</div>
+    </div>
+    <div class="summary-item leave">
+      <h3>Total Marked Days</h3>
+      <div class="value">{{ total_marked }}</div>
+    </div>
+  </div>
+
+  <!-- Year Banner -->
+  <div style="text-align: center;">
+    <div class="cal-year-banner">{{ year }} ACADEMIC CALENDAR</div>
+  </div>
+
+  <!-- Legend -->
+  <div style="display: flex; justify-content: center; gap: 1.25rem; flex-wrap: wrap; margin-bottom: 1.5rem; font-size: 1rem;">
+    <span><span class="day-pill present" style="width: 20px; height: 20px;">✓</span> Present (Green)</span>
+    <span><span class="day-pill absent" style="width: 20px; height: 20px;">✗</span> Absent (Red)</span>
+    <span><span class="day-pill holiday" style="width: 20px; height: 20px;">★</span> Admin Holiday</span>
+    <span style="color: var(--marker-red); font-weight: 700;">Red Text = Sunday</span>
+  </div>
+
+  <!-- 12-Month Calendar Grid -->
+  <div class="calendar-grid-12">
+    {% for m in months %}
+    <div class="month-card">
+      <div class="month-title">{{ m.num }} &nbsp; {{ m.name }}</div>
+      <table class="month-table">
+        <thead>
+          <tr>
+            <th class="sun-col">SUN</th>
+            <th>MON</th>
+            <th>TUE</th>
+            <th>WED</th>
+            <th>THU</th>
+            <th>FRI</th>
+            <th>SAT</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for week in m.weeks %}
+          <tr>
+            {% for cell in week %}
+            <td>
+              {% if cell.day %}
+              <span
+                class="day-pill {% if cell.status == 'present' %}present{% elif cell.status == 'absent' %}absent{% elif cell.holiday %}holiday{% elif cell.is_sunday %}sun{% endif %} {% if cell.is_today %}today-ring{% endif %}"
+                {% if cell.holiday %}title="Holiday: {{ cell.holiday }}"{% elif cell.status %}title="{{ cell.date_str }}: {{ cell.status|title }}"{% endif %}
+              >
+                {{ cell.day }}
+              </span>
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Bottom Section: Holiday List for Selected Year -->
+  <div class="holiday-section">
+    <h3 style="font-size: 1.5rem; text-align: center; border-bottom: 2px dashed var(--pencil); padding-bottom: 0.4rem;">
+      📌 {{ year }} LIST OF HOLIDAYS (Added by Admin)
+    </h3>
+
+    {% if holidays %}
+    <div class="holiday-cols">
+      {% for m in months %}
+        {% if m.holidays %}
+        <div class="holiday-month-box">
+          <h4>{{ m.name }}</h4>
+          <ul>
+            {% for h in m.holidays %}
+            <li><strong>{{ '%02d'|format(h.date.day) }}.</strong> {{ h.title }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% else %}
+    <p style="text-align: center; margin-top: 1rem; color: #5a564f;">
+      No holidays have been added by the Admin for {{ year }} yet.
+    </p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

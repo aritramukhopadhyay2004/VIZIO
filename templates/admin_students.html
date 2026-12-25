@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% block title %}1. Register & Remove Students - VIZIO Admin{% endblock %}
+
+{% block content %}
+{% set active_page = 'students' %}
+{% include "admin_nav.html" %}
+
+<div class="card" style="border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); padding: 1.5rem;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+    <div>
+      <h3 style="margin: 0; font-size: 1.3rem; font-weight: 700; color: #1e293b;">
+        👤 1. Student Registration & Face Database Enrollment
+      </h3>
+      <p style="margin: 0.2rem 0 0 0; font-size: 0.9rem; color: #64748b;">
+        Register new student details and upload face photos to extract 512-D vectors for automated attendance recognition.
+      </p>
+    </div>
+  </div>
+
+  <!-- Registration / Enrollment Form -->
+  <form id="enrollmentForm" style="background: #f8fafc; padding: 1.5rem; border-radius: 10px; border: 1px solid #e2e8f0; margin-bottom: 2rem;">
+    <h4 style="margin-top: 0; margin-bottom: 1.25rem; color: #0f172a; font-size: 1.1rem; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.5rem;">
+      ➕ Register New Student Identity
+    </h4>
+    
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; margin-bottom: 1.25rem;">
+      <div>
+        <label for="uid" style="font-weight: 600; display: block; margin-bottom: 0.4rem; color: #334155;">Student UID *</label>
+        <input type="text" id="uid" name="uid" placeholder="e.g. TNU2023053100029" required style="width: 100%; padding: 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 600;">
+      </div>
+
+      <div>
+        <label for="name" style="font-weight: 600; display: block; margin-bottom: 0.4rem; color: #334155;">Full Name *</label>
+        <input type="text" id="name" name="name" placeholder="e.g. Aritra Mukhopadhyay" required style="width: 100%; padding: 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px;">
+      </div>
+
+      <div>
+        <label for="school" style="font-weight: 700; display: block; margin-bottom: 0.4rem;">School / Discipline *</label>
+        <select id="school" name="school" required style="width: 100%;" onchange="onAdminSchoolChange()">
+          <option value="">-- Select School --</option>
+          {% for sch_name, sch_data in tnu_academics.items() %}
+          <option value="{{ sch_name }}">{{ sch_name }} ({{ sch_data.discipline }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="department" style="font-weight: 700; display: block; margin-bottom: 0.4rem;">Department *</label>
+        <select id="department" name="department" required style="width: 100%;" onchange="onAdminDeptChange()">
+          <option value="">-- Select Department --</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="class_name" style="font-weight: 700; display: block; margin-bottom: 0.4rem;">Class / Program *</label>
+        <select id="class_name" name="class_name" required style="width: 100%;" onchange="onAdminProgramChange()">
+          <option value="">-- Select Program --</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="batch" style="font-weight: 700; display: block; margin-bottom: 0.4rem;">Batch Year *</label>
+        <input type="text" id="batch" name="batch" value="2023-2027" placeholder="e.g. 2023-2027" required style="width: 100%;">
+      </div>
+
+      <div>
+        <label for="course_duration" style="font-weight: 700; display: block; margin-bottom: 0.4rem;">Duration of Course *</label>
+        <input type="text" id="course_duration" name="course_duration" value="4 Years" placeholder="e.g. 4 Years" required style="width: 100%;">
+      </div>
+
+      <div>
+        <label for="section" style="font-weight: 600; display: block; margin-bottom: 0.4rem; color: #334155;">Section</label>
+        <input type="text" id="section" name="section" value="A" placeholder="e.g. A" style="width: 100%; padding: 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px;">
+      </div>
+
+      <div>
+        <label for="email" style="font-weight: 600; display: block; margin-bottom: 0.4rem; color: #334155;">Email Address</label>
+        <input type="email" id="email" name="email" placeholder="student@university.edu" style="width: 100%; padding: 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px;">
+      </div>
+
+      <div>
+        <label for="portal_password" style="font-weight: 600; display: block; margin-bottom: 0.4rem; color: #334155;">Student Portal Password</label>
+        <input type="password" id="portal_password" name="portal_password" placeholder="Create login password" style="width: 100%; padding: 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px;">
+      </div>
+    </div>
+
+    <div style="margin-bottom: 1.5rem; background: white; padding: 1rem; border-radius: 8px; border: 1px dashed #0284c7;">
+      <label for="photos" style="font-weight: 700; display: block; margin-bottom: 0.4rem; color: #0284c7;">
+        📸 Upload Face Photos for Database (1 to 5 Photos: Front, Left, Right, Smiling)
+      </label>
+      <input type="file" id="photos" name="photos" multiple accept="image/*" style="width: 100%; padding: 0.5rem; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; cursor: pointer;">
+      <small style="color: #64748b; display: block; margin-top: 0.4rem;">
+        InsightFace engine will extract 512-D ArcFace feature embeddings from uploaded photos and store them in the facial recognition database.
+      </small>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="padding: 0.75rem 1.75rem; font-weight: 700; background: linear-gradient(135deg, #0284c7, #2563eb); border: none; border-radius: 8px;">
+      🚀 Register Student & Save Face Vectors
+    </button>
+  </form>
+
+  <div id="statusAlert" style="display: none; margin-bottom: 1.5rem; padding: 1rem; border-radius: 8px;"></div>
+
+  <!-- Registered Students Table -->
+  <h4 style="margin-bottom: 1rem; color: #0f172a; font-size: 1.1rem;">
+    📋 Enrolled Registered Students Database
+  </h4>
+  <div style="overflow-x: auto;">
+    <table style="width: 100%; border-collapse: collapse;">
+      <thead>
+        <tr style="background-color: #f1f5f9; text-align: left;">
+          <th style="padding: 0.75rem; border-bottom: 2px solid #cbd5e1;">UID</th>
+          <th style="padding: 0.75rem; border-bottom: 2px solid #cbd5e1;">Name</th>
+          <th style="padding: 0.75rem; border-bottom: 2px solid #cbd5e1;">Class</th>
+          <th style="padding: 0.75rem; border-bottom: 2px solid #cbd5e1;">Dept</th>
+          <th style="padding: 0.75rem; border-bottom: 2px solid #cbd5e1;">Batch</th>
+          <th style="padding: 0.75rem; border-bottom: 2px solid #cbd5e1;">Duration</th>
+          <th style="padding: 0.75rem; border-bottom: 2px solid #cbd5e1;">Status</th>
+          <th style="padding: 0.75rem; border-bottom: 2px solid #cbd5e1;">Vectors</th>
+          <th style="padding: 0.75rem; border-bottom: 2px solid #cbd5e1; text-align: center;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="studentTableBody">
+        {% for s in students %}
+        <tr style="border-bottom: 1px solid #e2e8f0; {% if s.is_passed_out %}background-color: #fff7ed;{% endif %}">
+          <td style="padding: 0.75rem;"><strong>{{ s.uid }}</strong></td>
+          <td style="padding: 0.75rem; font-weight: 600;">{{ s.name }}</td>
+          <td style="padding: 0.75rem;">{{ s.class_name }}</td>
+          <td style="padding: 0.75rem;">{{ s.department }}</td>
+          <td style="padding: 0.75rem;">{{ s.batch }}</td>
+          <td style="padding: 0.75rem;">{{ s.course_duration }}</td>
+          <td style="padding: 0.75rem;">
+            {% if s.is_passed_out %}
+            <span style="background: #ffedd5; color: #c2410c; padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.8rem; font-weight: 700; border: 1px solid #fdba74;">
+              🎓 Passed Out
+            </span>
+            {% elif s.status == 'inactive' %}
+            <span style="background: #f1f5f9; color: #64748b; padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.8rem; font-weight: 700;">
+              ⚪ Inactive
+            </span>
+            {% else %}
+            <span style="background: #dcfce7; color: #166534; padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.8rem; font-weight: 700; border: 1px solid #86efac;">
+              🟢 Active Student
+            </span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.75rem;">
+            {% if s.embeddings_count > 0 %}
+            <span style="background: #e0f2fe; color: #0369a1; padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.8rem; font-weight: 700;">
+              ✓ {{ s.embeddings_count }} Vector(s)
+            </span>
+            {% else %}
+            <span style="background: #fee2e2; color: #991b1b; padding: 0.25rem 0.6rem; border-radius: 12px; font-size: 0.8rem; font-weight: 700;">
+              No Vector
+            </span>
+            {% endif %}
+          </td>
+          <td style="padding: 0.75rem; text-align: center; display: flex; gap: 0.4rem; justify-content: center;">
+            <button onclick="setStudentPassword('{{ s.id }}', '{{ s.name }}', '{{ s.uid }}')" class="btn btn-secondary" style="padding: 0.3rem 0.65rem; font-size: 0.85rem;">
+              🔑 Password
+            </button>
+            <button onclick="removeStudent('{{ s.id }}', '{{ s.name }}', '{{ s.uid }}')" class="btn btn-danger" style="padding: 0.3rem 0.65rem; font-size: 0.85rem;">
+              🗑️ Remove
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="8" style="text-align: center; padding: 2rem; color: #94a3b8;">
+            No students registered yet. Fill out the form above to add a new student.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const TNU_ACADEMICS = {{ tnu_academics | tojson }};
+
+function onAdminSchoolChange() {
+  const sch = document.getElementById('school').value;
+  const deptSel = document.getElementById('department');
+  const progSel = document.getElementById('class_name');
+  deptSel.innerHTML = '<option value="">-- Select Department --</option>';
+  progSel.innerHTML = '<option value="">-- Select Program --</option>';
+  if (sch && TNU_ACADEMICS[sch]) {
+    Object.keys(TNU_ACADEMICS[sch].departments).forEach(dept => {
+      const opt = document.createElement('option');
+      opt.value = dept;
+      opt.textContent = dept;
+      deptSel.appendChild(opt);
+    });
+  }
+}
+
+function onAdminDeptChange() {
+  const sch = document.getElementById('school').value;
+  const dept = document.getElementById('department').value;
+  const progSel = document.getElementById('class_name');
+  progSel.innerHTML = '<option value="">-- Select Program --</option>';
+  if (sch && dept && TNU_ACADEMICS[sch] && TNU_ACADEMICS[sch].departments[dept]) {
+    TNU_ACADEMICS[sch].departments[dept].forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.name;
+      opt.textContent = `${p.name} (${p.duration})`;
+      opt.dataset.duration = p.duration;
+      progSel.appendChild(opt);
+    });
+  }
+}
+
+function onAdminProgramChange() {
+  const progSel = document.getElementById('class_name');
+  const selected = progSel.options[progSel.selectedIndex];
+  if (selected && selected.dataset.duration) {
+    document.getElementById('course_duration').value = selected.dataset.duration;
+  }
+}
+
+async function setStudentPassword(studentId, name, uid) {
+  const pwd = prompt(`Enter new Student Portal password for ${name} (${uid}) [min 4 chars]:`);
+  if (!pwd) return;
+  try {
+    const res = await fetch(`/admin/students/set-password/${studentId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pwd })
+    });
+    const data = await res.json();
+    alert(data.message);
+  } catch (err) {
+    alert('Error setting password.');
+  }
+}
+
+document.getElementById('enrollmentForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const alertBox = document.getElementById('statusAlert');
+  alertBox.style.display = 'block';
+  alertBox.style.background = '#e0f2fe';
+  alertBox.style.color = '#0369a1';
+  alertBox.innerHTML = '⏳ Extracting ArcFace 512-D vectors & saving student identity... Please wait.';
+
+  const formData = new FormData(this);
+
+  try {
+    const res = await fetch('{{ url_for("admin_students") }}', {
+      method: 'POST',
+      body: formData
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      alertBox.style.background = '#dcfce7';
+      alertBox.style.color = '#166534';
+      alertBox.innerHTML = '✅ ' + data.message;
+      setTimeout(() => location.reload(), 1200);
+    } else {
+      alertBox.style.background = '#fee2e2';
+      alertBox.style.color = '#991b1b';
+      alertBox.innerHTML = '❌ ' + data.message;
+    }
+  } catch (err) {
+    alertBox.style.background = '#fee2e2';
+    alertBox.style.color = '#991b1b';
+    alertBox.innerHTML = '❌ Server Error: ' + err.message;
+  }
+});
+
+function removeStudent(id, name, uid) {
+  if (confirm(`Are you sure you want to remove student "${name}" (${uid}) from the database?`)) {
+    fetch('{{ url_for("admin_students") }}/delete/' + id, {
+      method: 'POST'
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.success) {
+        alert('✓ ' + data.message);
+        location.reload();
+      } else {
+        alert('✗ Error: ' + data.message);
+      }
+    })
+    .catch(err => alert('Network error: ' + err));
+  }
+}
+</script>
+{% endblock %}
